@@ -1,0 +1,41 @@
+# Attribution
+
+## ascii-sharks
+
+`src/vendor/ascii-sharks` is copied from
+<https://github.com/stackedlol/ascii-sharks> at commit
+`a0074c16a106f0abc665fe9712ca445f8f98ad8e`, Copyright (c) 2026 drewdi,
+licensed under the MIT License. The full license text is in
+`src/vendor/ascii-sharks/LICENSE` and is reproduced below.
+
+```text
+MIT License
+
+Copyright (c) 2026 drewdi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Obsidian Prism
+
+`src/vendor/obsidian-prism/ripple-core.js` is from Obsidian Prism 1.0.7,
+Copyright (C) 2026 RMvdesi, <https://github.com/RMvdesi/obsidian-prism>,
+licensed GPL-3.0-only with the Section 7 terms reproduced in `NOTICE`. The
+original `NOTICE` and `THIRD_PARTY_NOTICES.md` are kept at the package root.
+Modification date and scope are recorded in `MODIFICATIONS.md`.

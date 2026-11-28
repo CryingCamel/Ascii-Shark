@@ -1,0 +1,17 @@
+{
+  "ocean": true,
+  "oceanStrength": 0.24,
+  "speed": 1,
+  "inkColor": null,
+  "grain": 1,
+  "sharks": [
+    { "id": "shark-1", "kind": "hammerhead", "size": 1, "tone": "auto" },
+    { "id": "shark-2", "kind": "classic", "size": 0.86, "tone": "auto" },
+    { "id": "shark-3", "kind": "classic", "size": 0.77, "tone": "auto" },
+    { "id": "shark-4", "kind": "nurse", "size": 0.84, "tone": "auto" },
+    { "id": "shark-5", "kind": "mako", "size": 0.7, "tone": "auto" }
+  ],
+  "fishDensity": 1,
+  "ripple": true,
+  "rippleStrength": 0.4
+}

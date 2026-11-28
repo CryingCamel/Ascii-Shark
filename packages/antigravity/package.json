@@ -1,0 +1,15 @@
+{
+  "name": "antigravity-ascii-shark",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Full-window ASCII ocean and customizable shark schools for Google Antigravity.",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node --check sidecars/daemon/main.mjs && node --check runtime/ocean-runtime.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

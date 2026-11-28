@@ -1,0 +1,10 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs"
+  ],
+  "restart_policy": "always",
+  "display_name": "ASCII Shark Daemon",
+  "description": "Zero-ASAR live CDP injection and config persistence sidecar for ASCII Shark in Antigravity.",
+  "has_web_ui": false
+}

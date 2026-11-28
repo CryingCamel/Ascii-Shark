@@ -1,0 +1,68 @@
+{
+  "name": "dsh-ascii-shark",
+  "version": "1.2.1",
+  "type": "module",
+  "description": "Full-window ASCII ocean for DeepSeek Harness: customizable shark schools (8 species, per-shark size & tone), fish density, ink tint, glyph scale, and click ripples.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "cordis",
+    "ascii-shark",
+    "ascii-sharks",
+    "ocean"
+  ],
+  "author": "cryingcamel",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/CryingCamel/Ascii-Shark#readme",
+  "bugs": {
+    "url": "https://github.com/CryingCamel/Ascii-Shark/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CryingCamel/Ascii-Shark.git",
+    "directory": "packages/dsh"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "ATTRIBUTION.md",
+    "MODIFICATIONS.md",
+    "README.md",
+    "Install.ps1",
+    "Uninstall.ps1",
+    "src",
+    "tools"
+  ],
+  "scripts": {
+    "build": "node tools/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
+}

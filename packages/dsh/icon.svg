@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 128 128" fill="none" shape-rendering="crispEdges" role="img" aria-label="ASCII Shark">
+  <!-- Synced code-block frame (high-contrast on both light & dark plugin lists) -->
+  <rect x="6" y="6" width="116" height="116" rx="18" fill="#0D1117" stroke="#475569" stroke-width="3"/>
+  <!-- Minimal code-block header bar -->
+  <path d="M8 24C8 14 14 8 24 8H104C114 8 120 14 120 24V30H8V24Z" fill="#161B22"/>
+  <rect x="8" y="30" width="112" height="2" fill="#2A3444"/>
+  <rect x="19" y="17" width="4" height="4" fill="#4E5B6E"/>
+  <rect x="27" y="17" width="4" height="4" fill="#4E5B6E"/>
+  <rect x="35" y="17" width="4" height="4" fill="#4E5B6E"/>
+  <!-- Minimal pixel prompt ">_" -->
+  <rect x="94" y="15" width="2" height="2" fill="#58A6FF"/>
+  <rect x="96" y="17" width="2" height="2" fill="#58A6FF"/>
+  <rect x="98" y="19" width="2" height="2" fill="#58A6FF"/>
+  <rect x="96" y="21" width="2" height="2" fill="#58A6FF"/>
+  <rect x="94" y="23" width="2" height="2" fill="#58A6FF"/>
+  <rect x="102" y="23" width="6" height="2" fill="#79C0FF"/>
+
+  <!-- Subtle ASCII bubbles -->
+  <rect x="24" y="45" width="4" height="4" fill="#388BFD" fill-opacity="0.7"/>
+  <rect x="19" y="38" width="3" height="3" fill="#58A6FF" fill-opacity="0.55"/>
+
+  <!-- 18x11 ASCII block-grid shark (identical to Antigravity logo.svg) -->
+  <rect x="59" y="42" width="10" height="5" fill="#79C0FF"/>
+  <rect x="54" y="47" width="15" height="5" fill="#79C0FF"/>
+  <rect x="49" y="52" width="20" height="5" fill="#58A6FF"/>
+
+  <rect x="104" y="52" width="5" height="5" fill="#79C0FF"/>
+  <rect x="99" y="57" width="10" height="5" fill="#58A6FF"/>
+  <rect x="94" y="62" width="10" height="5" fill="#58A6FF"/>
+  <rect x="94" y="77" width="10" height="5" fill="#2F81F7"/>
+  <rect x="99" y="82" width="10" height="5" fill="#2F81F7"/>
+
+  <rect x="39" y="57" width="40" height="5" fill="#79C0FF"/>
+  <rect x="29" y="62" width="60" height="5" fill="#58A6FF"/>
+  <rect x="24" y="67" width="75" height="5" fill="#58A6FF"/>
+  <rect x="19" y="72" width="80" height="5" fill="#388BFD"/>
+
+  <rect x="34" y="67" width="5" height="5" fill="#0D1117"/>
+
+  <rect x="24" y="77" width="55" height="5" fill="#DCEEFF"/>
+  <rect x="79" y="77" width="10" height="5" fill="#388BFD"/>
+  <rect x="34" y="82" width="40" height="5" fill="#BFDFFF"/>
+
+  <rect x="54" y="82" width="10" height="5" fill="#2F81F7"/>
+  <rect x="49" y="87" width="15" height="5" fill="#1F6FEB"/>
+
+  <!-- ASCII tilde wave baseline -->
+  <rect x="19" y="102" width="6" height="3" fill="#388BFD" fill-opacity="0.75"/>
+  <rect x="25" y="105" width="6" height="3" fill="#388BFD" fill-opacity="0.75"/>
+  <rect x="42" y="102" width="6" height="3" fill="#58A6FF" fill-opacity="0.82"/>
+  <rect x="48" y="105" width="6" height="3" fill="#58A6FF" fill-opacity="0.82"/>
+  <rect x="65" y="102" width="6" height="3" fill="#388BFD" fill-opacity="0.75"/>
+  <rect x="71" y="105" width="6" height="3" fill="#388BFD" fill-opacity="0.75"/>
+  <rect x="88" y="102" width="6" height="3" fill="#58A6FF" fill-opacity="0.82"/>
+  <rect x="94" y="105" width="6" height="3" fill="#58A6FF" fill-opacity="0.82"/>
+</svg>

@@ -1,0 +1,19 @@
+# Dependencies & build caches
+node_modules/
+.npm/
+*.tsbuildinfo
+packages/dsh/build/
+
+# Runtime state, PID locks, Chromium caches & logs
+.daemon.pid
+daemon.log
+*.log
+packages/codex/data/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.tmp
