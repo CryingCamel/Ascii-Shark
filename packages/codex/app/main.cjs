@@ -13,7 +13,7 @@ app.setAppUserModelId('CodexAsciiOcean.Overlay');
 const { readSettings, writeSettings, resolveTheme, normalize } = require('./settings.cjs');
 const configFile = path.join(data, 'settings.json');
 let config = readSettings(configFile);
-let win = null, native, timer, ready = false, creating = false, quitting = false;
+let win = null, native, timer, tickMs = 100, ready = false, creating = false, quitting = false;
 let stopWatching;
 let lastBounds = '', lastVisible = false, lastTheme = '', target = null, preferred = null, metrics = {}, lastSaved = 0, lastState = '', binding = null, login = null;
 const WM_INPUT = 0x00ff;
@@ -46,7 +46,7 @@ function sendState(active, theme, bounds) {
   const point = active && config.pointer && target?.focused ? native.pointer() : null;
   const p = point ? screen.screenToDipPoint(point) : null;
   const pointer = { x: p ? p.x - bounds.x : 0, y: p ? p.y - bounds.y : 0, active: !!p && p.x >= bounds.x && p.y >= bounds.y && p.x < bounds.x + bounds.width && p.y < bounds.y + bounds.height };
-  const state = { active, theme, strength: config.strength, speed: config.speed, pointer,
+  const state = { active, focused: !!target?.focused, theme, strength: config.strength, speed: config.speed, pointer,
     ripple: config.ripple, rippleStrength: config.rippleStrength, owner: target?.hwnd };
   const key = JSON.stringify(state);
   if (key !== lastState) { win.webContents.send('ocean-state', state); lastState = key; }
@@ -153,7 +153,12 @@ function tick() {
         setRippleInput(win, lastVisible && config.ripple && config.rippleStrength > 0);
       }
     }
-    if (Date.now() - lastSaved > 1000) { saveStatus(); lastSaved = Date.now(); }
+    if (Date.now() - lastSaved > 5000) { saveStatus(); lastSaved = Date.now(); }
+    const desiredMs = active && target?.focused ? 100 : 350;
+    if (desiredMs !== tickMs) {
+      tickMs = desiredMs;
+      if (timer) { clearInterval(timer); timer = setInterval(tick, tickMs); }
+    }
   } catch (error) { log('tracking-error', String(error.stack || error)); setRippleInput(win, false); if (win && !win.isDestroyed()) win.hide(); lastVisible = false; }
 }
 if (!app.requestSingleInstanceLock()) app.quit();

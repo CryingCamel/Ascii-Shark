@@ -1,4 +1,4 @@
-param([ValidateSet('Install','Start','Stop','Remove','Status')][string]$Action='Start')
+﻿param([ValidateSet('Install','Start','Stop','Remove','Status')][string]$Action='Start')
 $ErrorActionPreference = 'Stop'
 $oceanRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $oceanTask = 'CodexAsciiOcean'

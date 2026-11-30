@@ -4,7 +4,7 @@
  * - 自动发现 Antigravity DevToolsActivePort 并连接符合条件的主窗口
  * - 通过 Page.addScriptToEvaluateOnNewDocument + Runtime.evaluate 实现零 ASAR 热注入与刷新持久
  * - 通过 Runtime.addBinding (__agAsciiSharkCall) 实现自定义面板配置原子持久化及多窗口同步
- * - 进程终止/插件禁用时自动清理页面 DOM 与 WebGL 上下文，做到开关无缝切换
+ * - 进程终止/插件禁用时自动清理页面 DOM 与 Canvas 渲染资源，做到开关无缝切换
  */
 
 import fs from 'node:fs';
@@ -31,7 +31,7 @@ const DEFAULT_CONFIG_FILE = path.join(ROOT_DIR, 'config.default.json');
 const PID_FILE = path.join(ROOT_DIR, '.daemon.pid');
 const LOG_FILE = path.join(ROOT_DIR, 'daemon.log');
 const BINDING_NAME = '__agAsciiSharkCall';
-const PLUGIN_VERSION = '1.0.0';
+const PLUGIN_VERSION = '1.0.1';
 
 const CSS_PATH = path.join(ROOT_DIR, 'runtime', 'ocean.css');
 const RUNTIME_PATH = path.join(ROOT_DIR, 'runtime', 'ocean-runtime.js');

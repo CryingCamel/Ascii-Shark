@@ -125,6 +125,22 @@ Summary of modifications (2026-11-25 to 2026-11-28):
     alpha (`idleAlphaLight = 0`, `idleAlphaDark = 0`), 0.60x playback rate,
     and client-specific reading calm zones.
 
+Summary of modifications (2026-11-30):
+  - Replaced per-frame 2D-to-WebGL `texSubImage2D` full-window texture uploads
+    with direct transparent 2D canvas rendering (`inkToRgba` palette parity for
+    light/dark themes and ink tint, batched `destination-out` interior glyphs,
+    and CSS `opacity` strength compositing) across Antigravity, DSH, and Codex.
+  - Removed the static background cell grid so high ocean opacity remains clean
+    without grid artifacts.
+  - Optimized `vendor/ascii-sharks/src/renderer.ts` hot paths (frame-stamped
+    active shark cell list, row-sparse wake diffusion, color LUT caching, and
+    precomputed spine wave weights) while preserving upstream shark shapes,
+    species, and simulation algorithms.
+  - Reduced steady-state ocean rendering to 30 FPS with timer-aligned rAF
+    (keeping 1/60s fixed simulation steps and 60 FPS during active ripples),
+    added 1.5s unfocused/blur auto-pause with instant focus/pointer resume, and
+    relaxed idle polling/status writes in the Codex desktop overlay host.
+
 The names "Obsidian Prism", "RMvdesi", "ascii-sharks", and "drewdi" are
 retained solely for attribution and do not imply endorsement by the original
 authors. This project is not affiliated with or endorsed by Google LLC,

@@ -2,6 +2,8 @@
  * 2026-11-27: host adapter for the Codex-Ascii-Shark scene. Owns the shared
  * frame clock, click capture, resize and visibility handling for the DSH
  * window. Input is observed in the capture phase and never consumed.
+ * 2026-11-30: 30 FPS steady-state ocean cadence (60 FPS during active ripples)
+ * with timer-aligned rAF and blur auto-pause to eliminate background CPU/GPU drain.
  */
 import { OceanLayer, OCEAN_SPEED, type Theme } from './ocean';
 import { RippleLayer, type CalmZone } from './ripple';
@@ -15,7 +17,9 @@ import { getHostTheme, subscribeHostTheme } from './host';
 
 type PerfSample = { at: number; interval: number; work: number };
 
-const FRAME_MS = 1000 / 60;
+const OCEAN_FRAME_MS = 1000 / 30;
+const RIPPLE_FRAME_MS = 1000 / 60;
+const BLUR_PAUSE_MS = 1500;
 const MAX_SAMPLES = 900;
 
 function overlayBase(root: HTMLElement) {
@@ -84,6 +88,9 @@ export class OceanScene {
   private settings: SharkSettings;
   private theme: Theme;
   private raf = 0;
+  private wakeTimer = 0;
+  private blurTimer = 0;
+  private idlePaused = false;
   private lastPaint = 0;
   private last = 0;
   private accumulator = 0;
@@ -126,10 +133,13 @@ export class OceanScene {
     this.offTheme = subscribeHostTheme((next) => {
       this.theme = next;
       this.ocean?.setTheme(next);
-      if (this.ripple.active) this.drawRipple(performance.now());
+      this.drawRippleOnce();
     });
 
     window.addEventListener('pointerdown', this.onPointerDown, { capture: true, passive: true });
+    window.addEventListener('blur', this.onWindowBlur);
+    window.addEventListener('focus', this.onWindowFocus);
+    document.documentElement.addEventListener('pointerenter', this.onPointerEnter, { passive: true });
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('resize', this.onWindowResize);
     this.reduced.addEventListener('change', this.onReducedMotion);
@@ -138,10 +148,60 @@ export class OceanScene {
 
     this.resizeNow();
     this.applySettings();
+    if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+      this.armBlurPause();
+    }
     this.schedule();
   }
 
+  private armBlurPause() {
+    if (this.blurTimer || this.idlePaused || this.disposed) return;
+    this.blurTimer = window.setTimeout(() => {
+      this.blurTimer = 0;
+      if (this.disposed || document.hidden) return;
+      if (typeof document.hasFocus === 'function' && document.hasFocus()) return;
+      if (this.ripple.active) {
+        this.armBlurPause();
+        return;
+      }
+      this.idlePaused = true;
+      this.cancelLoop();
+    }, BLUR_PAUSE_MS);
+  }
+
+  private wakeFromIdle() {
+    if (this.blurTimer) {
+      window.clearTimeout(this.blurTimer);
+      this.blurTimer = 0;
+    }
+    if (!this.idlePaused) return;
+    this.idlePaused = false;
+    this.last = 0;
+    this.lastPaint = 0;
+    this.accumulator = 0;
+    this.ripple.resetClock(performance.now());
+    this.schedule();
+  }
+
+  private onWindowBlur = () => {
+    this.armBlurPause();
+  };
+
+  private onWindowFocus = () => {
+    this.wakeFromIdle();
+  };
+
+  private onPointerEnter = () => {
+    if (this.idlePaused) {
+      this.wakeFromIdle();
+      if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+        this.armBlurPause();
+      }
+    }
+  };
+
   private onPointerDown = (event: PointerEvent) => {
+    this.wakeFromIdle();
     if (event.button !== 0 || event.defaultPrevented) return;
     if (document.hidden || this.reduced.matches) return;
     const settings = this.settings;
@@ -162,6 +222,7 @@ export class OceanScene {
   pressAt(x: number, y: number) {
     if (!this.settings.ripple || this.settings.rippleStrength <= 0) return;
     if (document.hidden || this.reduced.matches) return;
+    this.wakeFromIdle();
     this.ripple.press(x, y, performance.now());
     this.ensureLoop();
   }
@@ -179,15 +240,14 @@ export class OceanScene {
     const rect = this.root.getBoundingClientRect();
     const width = Math.max(1, Math.round(rect.width));
     const height = Math.max(1, Math.round(rect.height));
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     if (width === this.width && height === this.height && dpr === this.dpr) return;
     this.width = width;
     this.height = height;
     this.dpr = dpr;
     this.zoneSnapshot = measureCalmZones(this.root, width, height);
-    // Logical resize is independent for the two layers: 1.5x ocean, 2x ripple.
     this.ocean?.resize(width, height);
-    this.ripple.resize(width, height, Math.min(devicePixelRatio || 1, 2), this.zoneSnapshot);
+    this.ripple.resize(width, height, dpr, this.zoneSnapshot);
     this.ripple.setStrength(this.settings.rippleStrength);
     this.last = 0;
     this.lastPaint = 0;
@@ -212,7 +272,7 @@ export class OceanScene {
     if (!settings.ripple || settings.rippleStrength <= 0) this.ripple.clear();
     this.last = 0;
     this.lastPaint = 0;
-    if (this.reduced.matches) {
+    if (this.reduced.matches || this.idlePaused) {
       if (this.ocean && settings.ocean) this.ocean.paint(1 / 60);
       this.drawRippleOnce();
       return;
@@ -226,14 +286,16 @@ export class OceanScene {
 
   private onVisibility = () => {
     if (document.hidden) {
-      cancelAnimationFrame(this.raf);
-      this.raf = 0;
+      this.cancelLoop();
       return;
     }
     this.last = 0;
     this.lastPaint = 0;
     this.accumulator = 0;
     this.ripple.resetClock(performance.now());
+    if (typeof document.hasFocus === 'function' && document.hasFocus()) {
+      this.idlePaused = false;
+    }
     this.schedule();
   };
 
@@ -245,32 +307,59 @@ export class OceanScene {
     }
   };
 
+  private cancelLoop() {
+    if (this.wakeTimer) {
+      window.clearTimeout(this.wakeTimer);
+      this.wakeTimer = 0;
+    }
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
+
   private schedule() {
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
-    if (this.disposed || document.hidden || this.reduced.matches) return;
+    this.cancelLoop();
+    if (this.disposed || document.hidden || this.reduced.matches || this.idlePaused) return;
     if (!this.settings.ocean && !this.ripple.active) return;
     this.raf = requestAnimationFrame(this.frame);
   }
 
   private ensureLoop() {
-    if (this.raf || this.disposed || document.hidden || this.reduced.matches) return;
+    if (this.raf || this.wakeTimer || this.disposed || document.hidden || this.reduced.matches || this.idlePaused) return;
     this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private queueNextFrame(now: number) {
+    if (this.disposed || document.hidden || this.reduced.matches || this.idlePaused) return;
+    if (!this.settings.ocean && !this.ripple.active) return;
+    const targetMs = this.ripple.active ? RIPPLE_FRAME_MS : OCEAN_FRAME_MS;
+    const waitMs = targetMs - (performance.now() - now);
+    if (waitMs > 10) {
+      this.wakeTimer = window.setTimeout(() => {
+        this.wakeTimer = 0;
+        if (!this.disposed && !document.hidden && !this.reduced.matches && !this.idlePaused) {
+          this.raf = requestAnimationFrame(this.frame);
+        }
+      }, Math.max(1, Math.floor(waitMs - 6)));
+    } else {
+      this.raf = requestAnimationFrame(this.frame);
+    }
   }
 
   private frame = (now: number) => {
     this.raf = 0;
-    if (this.disposed || document.hidden || this.reduced.matches) return;
-    // High-refresh displays need no extra canvas uploads between simulation frames.
-    if (this.lastPaint && now - this.lastPaint < FRAME_MS - 0.4) {
-      this.raf = requestAnimationFrame(this.frame);
+    if (this.disposed || document.hidden || this.reduced.matches || this.idlePaused) return;
+    const targetMs = this.ripple.active ? RIPPLE_FRAME_MS : OCEAN_FRAME_MS;
+    if (this.lastPaint && now - this.lastPaint < targetMs - 1.5) {
+      this.queueNextFrame(this.lastPaint);
       return;
     }
     const workStart = performance.now();
     const settings = this.settings;
     if (settings.ocean && this.ocean) {
       if (!this.last) this.last = now;
-      const dt = Math.min(0.067, (now - this.last) / 1000);
+      const dt = Math.min(0.08, (now - this.last) / 1000);
       this.last = now;
       this.accumulator += dt * OCEAN_SPEED * settings.speed;
       let count = 0;
@@ -296,9 +385,7 @@ export class OceanScene {
     }
     this.lastDrawn = now;
     this.frames++;
-    if (settings.ocean || this.ripple.active) {
-      this.raf = requestAnimationFrame(this.frame);
-    }
+    this.queueNextFrame(now);
   };
 
   private record(now: number, work: number) {
@@ -311,12 +398,13 @@ export class OceanScene {
     const ripple = this.ripple.snapshot();
     return {
       plugin: 'dsh-ascii-shark',
-      version: '1.2.1',
+      version: '1.2.2',
       viewport: { width: this.width, height: this.height, dpr: this.dpr },
       theme: this.theme,
       settings: { ...this.settings },
       reducedMotion: this.reduced.matches,
-      running: this.raf !== 0,
+      idlePaused: this.idlePaused,
+      running: this.raf !== 0 || this.wakeTimer !== 0,
       frames: this.frames,
       oceanError: this.oceanError,
       ocean: ocean
@@ -336,7 +424,7 @@ export class OceanScene {
         enabled: this.settings.ripple && this.settings.rippleStrength > 0,
         strength: this.settings.rippleStrength,
         canvasStyleOpacity: this.ripple.canvasElement.style.opacity,
-        dprCap: 2,
+        dprCap: 1.5,
         playbackRate: 0.6,
       },
       calmZones: this.zoneSnapshot.map((zone) => ({ ...zone })),
@@ -372,10 +460,16 @@ export class OceanScene {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.cancelLoop();
+    if (this.blurTimer) {
+      window.clearTimeout(this.blurTimer);
+      this.blurTimer = 0;
+    }
     if (this.resizeTimer) window.clearTimeout(this.resizeTimer);
     window.removeEventListener('pointerdown', this.onPointerDown, true);
+    window.removeEventListener('blur', this.onWindowBlur);
+    window.removeEventListener('focus', this.onWindowFocus);
+    document.documentElement.removeEventListener('pointerenter', this.onPointerEnter);
     document.removeEventListener('visibilitychange', this.onVisibility);
     window.removeEventListener('resize', this.onWindowResize);
     this.reduced.removeEventListener('change', this.onReducedMotion);

@@ -1,8 +1,9 @@
 /**
  * 2026-11-27: adapted from the Codex-Ascii-Shark reference (src/ocean.ts and
- * vendor/ascii-sharks) for the DeepSeek Harness full-window overlay. The sim,
- * drawing cells and the light/dark WebGL composite are unchanged; host state
- * and sizing now come from the plugin.
+ * vendor/ascii-sharks) for the DeepSeek Harness full-window overlay.
+ * 2026-11-30: switched from per-frame 2D->WebGL texSubImage2D compositing to
+ * direct transparent 2D canvas rendering with exact light/dark/tint palette
+ * parity and 0-FPS CSS cell grid.
  */
 import { AsciiRenderer } from './vendor/ascii-sharks/src/renderer';
 import { World, type SharkSpec } from './vendor/ascii-sharks/src/world';
@@ -38,36 +39,6 @@ function parseInk(hex: string | null): [number, number, number] {
   return rgb.map((channel) => Math.min(1, Math.max(0.4, channel / peak))) as [number, number, number];
 }
 
-const VERTEX = 'attribute vec2 p; varying vec2 uv; void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}';
-const FRAGMENT = `
-  precision mediump float;
-  uniform sampler2D image;
-  uniform float strength;
-  uniform float dark;
-  uniform vec3 tint;
-  varying vec2 uv;
-  void main() {
-    vec3 ink = texture2D(image, uv).rgb;
-    float coverage = max(ink.r, max(ink.g, ink.b));
-    float a = coverage * strength;
-    // Preserve the water palette's hue on light surfaces, even though the
-    // marks need to darken, rather than lighten, the background there.
-    float darkestChannel = min(ink.r, min(ink.g, ink.b));
-    vec3 lightInk = mix(vec3(coverage) - ink, ink - vec3(darkestChannel), .86);
-    vec3 color = mix(lightInk, ink, dark) * strength * tint;
-    gl_FragColor = vec4(color, a);
-  }
-`;
-
-type GLResources = {
-  program: WebGLProgram;
-  buffer: WebGLBuffer;
-  texture: WebGLTexture;
-  strength: WebGLUniformLocation | null;
-  dark: WebGLUniformLocation | null;
-  tint: WebGLUniformLocation | null;
-};
-
 export class OceanLayer {
   readonly world: World;
   readonly renderer: AsciiRenderer;
@@ -76,99 +47,35 @@ export class OceanLayer {
   rendered = 0;
   lost = false;
 
-  private gl: WebGLRenderingContext | null;
-  private resources: GLResources | null = null;
   private theme: Theme = 'light';
   private strength = 0.24;
   private tint: [number, number, number] = [1, 1, 1];
   private grain = 1;
-  private textureReady = false;
+  private dpr = 1;
   private rosterKey = rosterKey(DEFAULT_SETTINGS.sharks);
   private disposed = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
-    this.source = document.createElement('canvas');
-    this.renderer = new AsciiRenderer(this.source, { ...DRAWING_CELL });
+    this.source = canvas;
+    this.renderer = new AsciiRenderer(canvas, { ...DRAWING_CELL });
     this.renderer.setFontFamily(OCEAN_FONT);
+    this.renderer.setAppearance(this.theme, this.tint);
     this.world = new World(DEFAULT_SETTINGS.sharks.map(toSpec));
-
-    this.gl = canvas.getContext('webgl', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'low-power',
-    });
-    if (!this.gl) throw new Error('透明渲染需要 WebGL。');
-    canvas.addEventListener('webglcontextlost', this.onContextLost);
-    canvas.addEventListener('webglcontextrestored', this.onContextRestored);
-    this.install();
+    this.applyCanvasStyle();
   }
 
-  private onContextLost = (event: Event) => {
-    event.preventDefault();
-    this.lost = true;
-    this.resources = null;
-  };
-
-  private onContextRestored = () => {
-    this.lost = false;
-    this.install();
-    this.paint(1 / 60);
-  };
-
-  private shader(kind: number, text: string) {
-    const gl = this.gl!;
-    const result = gl.createShader(kind)!;
-    gl.shaderSource(result, text);
-    gl.compileShader(result);
-    if (!gl.getShaderParameter(result, gl.COMPILE_STATUS)) {
-      throw new Error(gl.getShaderInfoLog(result) || '着色器编译失败');
-    }
-    return result;
-  }
-
-  private install() {
-    const gl = this.gl!;
-    const program = gl.createProgram()!;
-    gl.attachShader(program, this.shader(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, this.shader(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('透明渲染程序链接失败');
-    gl.useProgram(program);
-
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW,
-    );
-    const position = gl.getAttribLocation(program, 'p');
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-    this.resources = {
-      program,
-      buffer,
-      texture,
-      strength: gl.getUniformLocation(program, 'strength'),
-      dark: gl.getUniformLocation(program, 'dark'),
-      tint: gl.getUniformLocation(program, 'tint'),
-    };
+  private applyCanvasStyle() {
+    if (this.disposed) return;
+    const style = this.canvas.style;
+    style.opacity = String(this.strength);
+    style.backgroundImage = '';
   }
 
   setTheme(theme: Theme) {
     if (this.theme === theme) return;
     this.theme = theme;
+    this.renderer.setAppearance(this.theme, this.tint);
+    this.applyCanvasStyle();
     this.paint(1 / 60);
   }
 
@@ -176,7 +83,8 @@ export class OceanLayer {
     const next = Math.min(1, Math.max(0, strength));
     if (this.strength === next) return;
     this.strength = next;
-    this.paint(1 / 60);
+    this.canvas.style.opacity = String(next);
+    if (this.rendered === 0) this.paint(1 / 60);
   }
 
   /** null keeps the theme's own ink; a hex value tints the whole composite. */
@@ -184,6 +92,8 @@ export class OceanLayer {
     const next = parseInk(hex);
     if (next.every((channel, index) => Math.abs(channel - this.tint[index]) < 1e-3)) return;
     this.tint = next;
+    this.renderer.setAppearance(this.theme, this.tint);
+    this.applyCanvasStyle();
     this.paint(1 / 60);
   }
 
@@ -216,9 +126,8 @@ export class OceanLayer {
     if (width < 1 || height < 1) return;
     const oldWidth = this.world.width;
     const oldHeight = this.world.height;
-    // Cap backing resolution independently of the fixed logical drawing cells.
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    this.textureReady = false;
+    this.dpr = dpr;
     this.renderer.resize(width, height, dpr);
     if (oldWidth && oldHeight) {
       const scale =
@@ -239,35 +148,16 @@ export class OceanLayer {
         fish.y *= height / oldHeight;
       }
     }
-    // Preserve the legacy simulation spacing/perception; drawing cells must not
-    // change the fish simulation or shark lengths when their density is refined.
     const simulationCellWidth = Math.min(13, Math.max(8, Math.round(width / 124)));
     this.simulationCell = { width: simulationCellWidth, height: Math.round(simulationCellWidth * 1.45) };
     this.world.resize(width, height, this.simulationCell.width, this.simulationCell.height);
-    if (this.gl) {
-      this.canvas.width = Math.round(width * dpr);
-      this.canvas.height = Math.round(height * dpr);
-      this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    }
+    this.applyCanvasStyle();
     this.paint(1 / 60);
   }
 
   paint(dt: number) {
-    if (this.disposed || this.lost || !this.gl || !this.resources) return;
+    if (this.disposed) return;
     this.renderer.render(this.world, dt);
-    const gl = this.gl;
-    // Reallocate only when the backing size changed; otherwise upload in place,
-    // which skips the driver-side reallocation every frame.
-    if (this.textureReady) {
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.source);
-    } else {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.source);
-      this.textureReady = true;
-    }
-    gl.uniform1f(this.resources.strength, this.strength);
-    gl.uniform1f(this.resources.dark, this.theme === 'dark' ? 1 : 0);
-    gl.uniform3f(this.resources.tint, this.tint[0], this.tint[1], this.tint[2]);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
     this.rendered++;
   }
 
@@ -277,7 +167,6 @@ export class OceanLayer {
 
   snapshot() {
     const maxLength = Math.max(1, ...this.world.sharks.map((shark) => shark.length));
-    const gl = this.gl;
     return {
       time: this.world.time,
       rendered: this.rendered,
@@ -288,14 +177,14 @@ export class OceanLayer {
       roster: this.rosterKey,
       grain: this.grain,
       inkTint: [...this.tint],
-      uniformStrength: gl && this.resources ? Number(gl.getUniform(this.resources.program, this.resources.strength)) : null,
-      uniformDark: gl && this.resources ? Number(gl.getUniform(this.resources.program, this.resources.dark)) : null,
+      uniformStrength: this.strength,
+      uniformDark: this.theme === 'dark' ? 1 : 0,
       drawingCell: {
         width: this.renderer.cellWidth,
         height: this.renderer.cellHeight,
         unit: 'logical-px',
       },
-      drawingFont: this.source.getContext('2d')?.font ?? null,
+      drawingFont: this.renderer.currentFont,
       simulationCell: { ...this.simulationCell },
       canvasSize: { width: this.canvas.width, height: this.canvas.height },
       sharks: this.world.sharks.map((shark) => ({
@@ -318,16 +207,7 @@ export class OceanLayer {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
-    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
-    const gl = this.gl;
-    const resources = this.resources;
-    if (gl && resources) {
-      gl.deleteBuffer(resources.buffer);
-      gl.deleteTexture(resources.texture);
-      gl.deleteProgram(resources.program);
-    }
-    this.resources = null;
-    this.gl = null;
+    this.canvas.style.backgroundImage = '';
+    this.canvas.style.opacity = '';
   }
 }

@@ -55,7 +55,7 @@ npm run build      # 生成 client.js
 
 ## 卸载
 
-在 DeepSeek Harness「设置 → 插件」中停用并移除 `dsh-ascii-shark` 即可（也可运行 `pwsh -File .\Uninstall.ps1 -Verify` 复核状态）。卸载后监听器、动画循环、WebGL 资源和 canvas 均由 `dispose()` 释放。
+在 DeepSeek Harness「设置 → 插件」中停用并移除 `dsh-ascii-shark` 即可（也可运行 `pwsh -File .\Uninstall.ps1 -Verify` 复核状态）。卸载后监听器、动画循环和 canvas 均由 `dispose()` 释放。
 
 ## 许可
 

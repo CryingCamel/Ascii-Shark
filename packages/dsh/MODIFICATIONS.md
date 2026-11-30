@@ -79,3 +79,16 @@ This derivative is not an official Obsidian Prism release and is not endorsed
 by RMvdesi.
 
 - src/ocean.ts：纹理首次用 `texImage2D` 分配，之后每帧改用 `texSubImage2D` 就地更新，避免驱动逐帧重新分配纹理。
+
+## Performance & visual updates (2026-11-30)
+
+- `src/ocean.ts` & `src/vendor/ascii-sharks/src/renderer.ts` — replaced per-frame
+  2D-to-WebGL `texSubImage2D` full-window texture uploads with direct transparent
+  2D canvas rendering (`inkToRgba` light/dark/tint parity, batched
+  `destination-out` interior glyphs, and CSS `opacity` strength), removed the
+  static background cell grid, and added frame-stamped shark cell lists,
+  row-sparse wake diffusion, and color LUT caches.
+- `src/scene.ts` — switched steady-state ocean cadence to 30 fps with
+  timer-aligned rAF (retaining 1/60s fixed physics steps and 60 fps during
+  active ripples), capped ripple DPR at 1.5x, and added 1.5s blur auto-pause
+  with instant focus/pointer resume.
