@@ -2,6 +2,6 @@
   "name": "ascii-shark",
   "displayName": "ASCII Shark",
   "description": "Google Antigravity 整窗 ASCII 海洋插件：可逐条自定义种类的鲨鱼群（8 种、最多 8 条、独立体型与配色）、鱼群密度、墨色/不透明度/速度/字符大小与可选点击水波，支持亮暗主题自适应与原生设置入口。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "logo": "assets/logo.svg"
 }

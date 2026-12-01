@@ -1,6 +1,6 @@
 {
   "name": "dsh-ascii-shark",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "type": "module",
   "description": "Full-window ASCII ocean for DeepSeek Harness: customizable shark schools (8 species, per-shark size & tone), fish density, ink tint, glyph scale, and click ripples.",
   "keywords": [

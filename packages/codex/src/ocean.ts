@@ -1,7 +1,8 @@
 /**
  * 2026-11-30: optimized direct transparent 2D rendering (zero per-frame WebGL
  * texSubImage2D upload, 0-FPS CSS grid), 30 FPS steady-state ocean cadence with
- * timer-aligned rAF (60 FPS during active ripples), and blur/unfocused auto-pause.
+ * timer-aligned rAF (60 FPS during active ripples). Keeps animating while the
+ * overlay is visible (even when Codex is unfocused); pauses only when hidden.
  */
 import { World, type SharkSpec } from '../vendor/ascii-sharks/src/world';
 import { AsciiRenderer } from '../vendor/ascii-sharks/src/renderer';
@@ -32,7 +33,6 @@ declare global {
 
 const OCEAN_FRAME_MS = 1000 / 30;
 const RIPPLE_FRAME_MS = 1000 / 60;
-const UNFOCUSED_PAUSE_MS = 1500;
 
 const roster: SharkSpec[] = [
   { kind: 'hammerhead', size: 1 },
@@ -53,7 +53,7 @@ let currentDpr = 1;
 let state: State = { active: !window.oceanHost, focused: true, theme: 'light', strength: .24, speed: 1, ripple: true, rippleStrength: .60 };
 renderer.setAppearance(state.theme);
 
-let raf = 0, wakeTimer = 0, blurTimer = 0, idlePaused = false;
+let raf = 0, wakeTimer = 0;
 let last = 0, lastPaint = 0, accumulator = 0, frames = 0, reportAt = performance.now(), rendered = 0;
 let destroyed = false;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,23 +68,6 @@ function cancelLoop() {
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
 }
 
-function armUnfocusedPause() {
-  if (blurTimer || idlePaused || destroyed) return;
-  blurTimer = setTimeout(() => {
-    blurTimer = 0;
-    if (destroyed || document.hidden || state.focused !== false) return;
-    if (ripple.active) { armUnfocusedPause(); return; }
-    idlePaused = true;
-    cancelLoop();
-  }, UNFOCUSED_PAUSE_MS) as unknown as number;
-}
-
-function wakeFromIdle() {
-  if (blurTimer) { clearTimeout(blurTimer); blurTimer = 0; }
-  if (!idlePaused) return;
-  idlePaused = false;
-  schedule();
-}
 
 function resize() {
   const width = innerWidth, height = innerHeight;
@@ -127,7 +110,6 @@ function snapshot() {
   return {
     time: world.time, rendered, width: world.width, height: world.height, active: state.active,
     theme: state.theme, strength: state.strength, reducedMotion: reducedMotion.matches,
-    idlePaused,
     drawingCell: { width: renderer.cellWidth, height: renderer.cellHeight, unit: 'logical-px' },
     simulationCell: { ...simulationCell },
     canvasSize: { width: canvas.width, height: canvas.height },
@@ -144,13 +126,13 @@ function snapshot() {
 }
 
 function queueNextFrame(now: number) {
-  if (!state.active || destroyed || document.hidden || reducedMotion.matches || idlePaused) return;
+  if (!state.active || destroyed || document.hidden || reducedMotion.matches) return;
   const targetMs = ripple.active ? RIPPLE_FRAME_MS : OCEAN_FRAME_MS;
   const waitMs = targetMs - (performance.now() - now);
   if (waitMs > 10) {
     wakeTimer = setTimeout(() => {
       wakeTimer = 0;
-      if (state.active && !destroyed && !document.hidden && !reducedMotion.matches && !idlePaused) {
+      if (state.active && !destroyed && !document.hidden && !reducedMotion.matches) {
         raf = requestAnimationFrame(frame);
       }
     }, Math.max(1, Math.floor(waitMs - 6))) as unknown as number;
@@ -161,7 +143,7 @@ function queueNextFrame(now: number) {
 
 function frame(now: number) {
   raf = 0;
-  if (!state.active || destroyed || document.hidden || reducedMotion.matches || idlePaused) return;
+  if (!state.active || destroyed || document.hidden || reducedMotion.matches) return;
   const targetMs = ripple.active ? RIPPLE_FRAME_MS : OCEAN_FRAME_MS;
   if (lastPaint && now - lastPaint < targetMs - 1.5) {
     queueNextFrame(lastPaint);
@@ -187,7 +169,7 @@ function frame(now: number) {
 function schedule() {
   cancelLoop();
   ripple.clear();
-  if (!state.active || destroyed || document.hidden || idlePaused) return;
+  if (!state.active || destroyed || document.hidden) return;
   if (reducedMotion.matches) { paint(1 / 60); return; }
   last = performance.now(); lastPaint = 0; accumulator = 0; reportAt = last; frames = 0;
   raf = requestAnimationFrame(frame);
@@ -205,18 +187,12 @@ function setState(next: Partial<State>) {
   } else if (state.strength !== before.strength) {
     canvas.style.opacity = String(state.strength);
   }
-  if (state.focused === false && before.focused !== false) {
-    armUnfocusedPause();
-  } else if (state.focused !== false && (idlePaused || blurTimer)) {
-    wakeFromIdle();
-  }
   if (state.active !== before.active) schedule();
 }
 
 function destroy() {
   destroyed = true;
   cancelLoop();
-  if (blurTimer) { clearTimeout(blurTimer); blurTimer = 0; }
   offHost?.(); offRipple?.(); ripple.clear();
   removeEventListener('resize', resize);
   document.removeEventListener('visibilitychange', schedule);
@@ -232,7 +208,6 @@ resize();
 const offHost = window.oceanHost?.onState(setState);
 const offRipple = window.oceanHost?.onRipple(({ x, y, owner }) => {
   if (!state.active || !state.ripple || !state.rippleStrength || owner !== state.owner || document.hidden || reducedMotion.matches) return;
-  wakeFromIdle();
   ripple.press(x, y, performance.now());
   if (!raf && !wakeTimer) raf = requestAnimationFrame(frame);
 });

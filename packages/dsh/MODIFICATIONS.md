@@ -92,3 +92,10 @@ by RMvdesi.
   timer-aligned rAF (retaining 1/60s fixed physics steps and 60 fps during
   active ripples), capped ripple DPR at 1.5x, and added 1.5s blur auto-pause
   with instant focus/pointer resume.
+
+## Visibility behaviour update (2026-12-01)
+
+- `src/scene.ts` — removed the 1.5s blur auto-pause added on 2026-11-30. The
+  ocean now keeps animating while the DSH window is visible, including when it
+  is unfocused, and pauses only on `visibilitychange` to hidden (minimized or
+  occluded windows).

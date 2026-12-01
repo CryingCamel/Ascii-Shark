@@ -31,7 +31,7 @@ const DEFAULT_CONFIG_FILE = path.join(ROOT_DIR, 'config.default.json');
 const PID_FILE = path.join(ROOT_DIR, '.daemon.pid');
 const LOG_FILE = path.join(ROOT_DIR, 'daemon.log');
 const BINDING_NAME = '__agAsciiSharkCall';
-const PLUGIN_VERSION = '1.0.1';
+const PLUGIN_VERSION = '1.0.2';
 
 const CSS_PATH = path.join(ROOT_DIR, 'runtime', 'ocean.css');
 const RUNTIME_PATH = path.join(ROOT_DIR, 'runtime', 'ocean-runtime.js');

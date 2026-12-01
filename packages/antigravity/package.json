@@ -1,6 +1,6 @@
 {
   "name": "antigravity-ascii-shark",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Full-window ASCII ocean and customizable shark schools for Google Antigravity.",

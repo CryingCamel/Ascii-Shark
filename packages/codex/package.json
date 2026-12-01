@@ -1,6 +1,6 @@
 {
   "name": "codex-ascii-ocean",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "private": true,
   "description": "跟随 Codex 整个窗口的五鲨鱼透明动画",
   "main": "app/main.cjs",
