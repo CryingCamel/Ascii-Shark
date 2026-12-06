@@ -63,7 +63,7 @@ $CopyList = @(
     'sidecars',
     'src',
     'tools',
-    'vendor'
+    'core'
 )
 
 New-Item -ItemType Directory -Force -Path $PluginRoot | Out-Null
@@ -77,6 +77,11 @@ foreach ($item in $CopyList) {
     } else {
         Copy-Item -Path $srcPath -Destination $dstPath -Force
     }
+}
+$MonoCore = Resolve-Path -LiteralPath (Join-Path $SourceDir '..\core') -ErrorAction SilentlyContinue
+$DstCore = Join-Path $PluginRoot 'core'
+if ($MonoCore -and -not (Test-Path $DstCore)) {
+    Copy-Item -Path $MonoCore.Path -Destination $DstCore -Recurse -Force
 }
 Write-Host "[✓] 插件已部署到: $PluginRoot" -ForegroundColor Green
 

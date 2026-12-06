@@ -2,10 +2,21 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { buildSync } = require('esbuild');
+const fs = require('node:fs');
 const path = require('node:path');
-const { createWaveField, GLYPHS } = require('../../core/obsidian-prism/ripple-core.js');
+const root = path.resolve(__dirname, '..');
+const isStandalone = fs.existsSync(path.join(root, 'core'));
+const coreDir = isStandalone ? path.join(root, 'core') : path.resolve(root, '..', 'core');
+const { createWaveField, GLYPHS } = require(path.join(coreDir, 'obsidian-prism', 'ripple-core.js'));
 const moduleBox = { exports: {} };
-const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/ripple.ts')], bundle: true, format: 'cjs', write: false }).outputFiles[0].text;
+const rippleSrcPath = path.resolve(__dirname, '../src/ripple.ts');
+const rippleSrc = fs.readFileSync(rippleSrcPath, 'utf8').replaceAll('../../core/', isStandalone ? '../core/' : '../../core/');
+const code = buildSync({
+  stdin: { contents: rippleSrc, resolveDir: path.dirname(rippleSrcPath), loader: 'ts' },
+  bundle: true,
+  format: 'cjs',
+  write: false,
+}).outputFiles[0].text;
 vm.runInNewContext(code, { module: moduleBox, exports: moduleBox.exports });
 const { RippleCanvas } = moduleBox.exports;
 
