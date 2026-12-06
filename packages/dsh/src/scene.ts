@@ -1,415 +1,208 @@
 /**
- * 2026-11-27: host adapter for the Codex-Ascii-Shark scene. Owns the shared
- * frame clock, click capture, resize and visibility handling for the DSH
- * window. Input is observed in the capture phase and never consumed.
- * 2026-11-30: 30 FPS steady-state ocean cadence (60 FPS during active ripples)
- * with timer-aligned rAF; keeps animating while visible (even unfocused) and\n * pauses only when the page is hidden/minimized.
+ * 2026-12-06: DSH full-window ocean + click ripple scene controller.
+ * Backed by shared packages/core/{ocean,ripple,scene-clock}.
  */
-import { OceanLayer, OCEAN_SPEED, type Theme } from './ocean';
-import { RippleLayer, type CalmZone } from './ripple';
-import {
-  getSettings,
-  setSettings,
-  subscribeSettings,
-  type SharkSettings,
-} from './settings';
+import { OceanLayer, type Theme } from '../../core/ocean';
+import { RippleLayer } from '../../core/ripple';
+import { PerfMeter, SceneClock } from '../../core/scene-clock';
 import { getHostTheme, subscribeHostTheme } from './host';
+import { DEFAULT_SETTINGS, getSettings, setSettings, subscribeSettings, type SharkSettings } from './settings';
 
-type PerfSample = { at: number; interval: number; work: number };
-
-const OCEAN_FRAME_MS = 1000 / 30;
-const RIPPLE_FRAME_MS = 1000 / 60;
-const MAX_SAMPLES = 900;
-
-function overlayBase(root: HTMLElement) {
-  const layer = root.closest('[data-shell-overlay]') as HTMLElement | null;
-  const frame = layer?.parentElement as HTMLElement | null;
-  return { layer, frame };
-}
-
-/**
- * Map the reference calm-zone weights onto the live DSH frame: sidebar, main
- * column, right rail, top strip and composer. Falls back to the reference
- * proportions when the shell regions are not mounted yet.
- */
-export function measureCalmZones(root: HTMLElement, width: number, height: number): CalmZone[] {
-  const rail = Math.min(260, width * 0.23);
-  const fallback: CalmZone[] = [
-    { x: 0, y: 0, w: rail, h: height, alpha: 0.64 },
-    { x: rail, y: 60, w: Math.max(0, width - rail), h: Math.max(0, height - 60), alpha: 0.86 },
-    { x: width - rail, y: 60, w: rail, h: Math.max(0, height - 60), alpha: 0.72 },
-    { x: 0, y: 0, w: width, h: 56, alpha: 0.63 },
-    { x: rail, y: Math.max(0, height - 145), w: Math.max(0, width - rail), h: 145, alpha: 0.6 },
-  ];
-
-  const { frame } = overlayBase(root);
-  if (!frame) return fallback;
-  const base = root.getBoundingClientRect();
-  if (base.width < 2 || base.height < 2) return fallback;
-
-  const sidebar = frame.querySelector<HTMLElement>('[class*="sidebarCol"]');
-  const rightbar = frame.querySelector<HTMLElement>('[data-rightbar-col]');
-  if (!sidebar && !rightbar) return fallback;
-
-  const rectOf = (element: HTMLElement | null) => {
-    if (!element) return null;
-    const rect = element.getBoundingClientRect();
-    if (rect.width < 1 && rect.height < 1) return null;
-    return {
-      x: rect.left - base.left,
-      y: rect.top - base.top,
-      w: rect.width,
-      h: rect.height,
-    };
-  };
-
-  const left = rectOf(sidebar);
-  const right = rectOf(rightbar);
-  const leftWidth = left ? Math.max(0, Math.min(width, left.w)) : rail;
-  const rightWidth = right ? Math.max(0, Math.min(width, right.w)) : rail;
-  const rightX = right ? Math.max(0, Math.min(width, right.x)) : width - rail;
-  const mainX = leftWidth;
-  const mainWidth = Math.max(0, rightX - leftWidth);
-
-  return [
-    { x: 0, y: 0, w: leftWidth, h: height, alpha: 0.64 },
-    { x: mainX, y: 60, w: mainWidth, h: Math.max(0, height - 60), alpha: 0.86 },
-    { x: rightX, y: 60, w: rightWidth, h: Math.max(0, height - 60), alpha: 0.72 },
-    { x: 0, y: 0, w: width, h: 56, alpha: 0.63 },
-    { x: mainX, y: Math.max(0, height - 145), w: mainWidth, h: 145, alpha: 0.6 },
-  ];
-}
+const INTERACTIVE = 'button, a, input, select, textarea, [role="button"]';
 
 export class OceanScene {
-  readonly ocean: OceanLayer | null = null;
-  readonly oceanError: string | null = null;
-  readonly ripple: RippleLayer;
-  private settings: SharkSettings;
-  private theme: Theme;
-  private raf = 0;
-  private wakeTimer = 0;
-  private lastPaint = 0;
-  private last = 0;
-  private accumulator = 0;
-  private lastDrawn = 0;
-  private frames = 0;
-  private samples: PerfSample[] = [];
-  private resizeTimer = 0;
-  private disposed = false;
-  private reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  private observer: ResizeObserver;
-  private pressTimes: number[] = [];
+  private readonly ocean: OceanLayer;
+  private readonly ripple: RippleLayer;
+  private readonly clock: SceneClock;
+  private readonly perfMeter = new PerfMeter();
+  private readonly resizeObserver: ResizeObserver;
+  private readonly reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly offTheme: () => void;
+  private readonly offSettings: () => void;
+
+  private settings: SharkSettings = getSettings();
+  private theme: Theme = getHostTheme();
   private width = 0;
   private height = 0;
   private dpr = 1;
-  private zoneSnapshot: CalmZone[] = [];
-  private offSettings: () => void;
-  private offTheme: () => void;
+  private resizeTimer = 0;
+  private active = false;
+  private oceanOn = DEFAULT_SETTINGS.ocean;
+  private rippleOn = DEFAULT_SETTINGS.ripple;
+  private rippleStrength = DEFAULT_SETTINGS.rippleStrength;
+  private speed = DEFAULT_SETTINGS.speed;
+  private disposed = false;
 
   constructor(
     private readonly root: HTMLElement,
-    oceanCanvas: HTMLCanvasElement,
-    rippleCanvas: HTMLCanvasElement,
+    private readonly oceanCanvas: HTMLCanvasElement,
+    private readonly rippleCanvas: HTMLCanvasElement,
   ) {
-    this.settings = getSettings();
-    this.theme = getHostTheme();
+    this.ocean = new OceanLayer(oceanCanvas);
     this.ripple = new RippleLayer(rippleCanvas);
-    try {
-      this.ocean = new OceanLayer(oceanCanvas);
-      this.ocean.setTheme(this.theme);
-      this.ocean.setStrength(this.settings.oceanStrength);
-    } catch (error) {
-      this.oceanError = error instanceof Error ? error.message : String(error);
-      console.error('ASCII ocean unavailable', error);
-    }
+    this.clock = new SceneClock(
+      () => this.active && (this.oceanOn || (this.rippleOn && this.ripple.active)),
+      () => this.rippleOn && this.ripple.active,
+      (now, dt, stepFn) => this.tick(now, dt, stepFn),
+    );
 
-    this.offSettings = subscribeSettings((next) => {
-      this.settings = next;
-      this.applySettings();
-    });
-    this.offTheme = subscribeHostTheme((next) => {
-      this.theme = next;
-      this.ocean?.setTheme(next);
-      this.drawRippleOnce();
-    });
-
-    window.addEventListener('pointerdown', this.onPointerDown, { capture: true, passive: true });
-    document.addEventListener('visibilitychange', this.onVisibility);
-    window.addEventListener('resize', this.onWindowResize);
-    this.reduced.addEventListener('change', this.onReducedMotion);
-    this.observer = new ResizeObserver(this.onWindowResize);
-    this.observer.observe(this.root);
-
+    this.ocean.setGrain(this.settings.grain, true);
+    this.ocean.setTheme(this.theme);
+    this.ripple.setTheme(this.theme);
     this.resizeNow();
-    this.applySettings();
-    this.schedule();
+    this.applySettings(this.settings, true);
+
+    this.resizeObserver = new ResizeObserver(() => this.queueResize());
+    this.resizeObserver.observe(root);
+
+    this.offTheme = subscribeHostTheme((next) => {
+      if (next === this.theme) return;
+      this.theme = next;
+      this.ocean.setTheme(next);
+      this.ripple.setTheme(next);
+      this.clock.ensureRunning();
+    });
+    this.offSettings = subscribeSettings((next) => this.applySettings(next, false));
+    this.reduceMotion.addEventListener('change', this.onActivityChange);
+    document.addEventListener('visibilitychange', this.onActivityChange);
+    window.addEventListener('pointermove', this.onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', this.onPointerDown, { capture: true, passive: true });
+    window.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
+    window.addEventListener('blur', this.onWindowBlur);
+
+    this.updateActivity();
   }
 
-
-  private onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || event.defaultPrevented) return;
-    if (document.hidden || this.reduced.matches) return;
-    const settings = this.settings;
-    if (!settings.ripple || settings.rippleStrength <= 0) return;
-    const rect = this.root.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
-
-    // Bound burst backlog without changing normal double-click cadence.
-    const now = performance.now();
-    this.pressTimes = this.pressTimes.filter((at) => now - at < 1000);
-    if (this.pressTimes.length >= 24) return;
-    this.pressTimes.push(now);
-    this.pressAt(x, y);
-  };
-
-  pressAt(x: number, y: number) {
-    if (!this.settings.ripple || this.settings.rippleStrength <= 0) return;
-    if (document.hidden || this.reduced.matches) return;
-    this.ripple.press(x, y, performance.now());
-    this.ensureLoop();
+  private applySettings(next: SharkSettings, initial: boolean) {
+    this.settings = next;
+    this.oceanOn = next.ocean;
+    this.rippleOn = next.ripple;
+    this.rippleStrength = next.rippleStrength;
+    this.speed = next.speed;
+    this.oceanCanvas.hidden = !this.oceanOn;
+    this.ocean.setStrength(next.oceanStrength);
+    this.ocean.setInkColor(next.inkColor);
+    this.ocean.setGrain(next.grain, initial);
+    this.ocean.setSharks(next.sharks);
+    this.ocean.setFishDensity(next.fishDensity);
+    this.ripple.setStrength(next.rippleStrength);
+    if (!this.rippleOn || next.rippleStrength <= 0) this.ripple.clear();
+    if (!initial) this.updateActivity();
+    this.clock.ensureRunning();
   }
 
-  private onWindowResize = () => {
-    if (this.resizeTimer) window.clearTimeout(this.resizeTimer);
-    this.resizeTimer = window.setTimeout(() => {
-      this.resizeTimer = 0;
-      this.resizeNow();
-    }, 100);
-  };
+  private isAlive() {
+    return !this.disposed && !document.hidden && !this.reduceMotion.matches && this.width > 0 && this.height > 0;
+  }
+
+  private updateActivity() {
+    const next = this.isAlive();
+    if (next === this.active) {
+      if (next) this.clock.ensureRunning();
+      return;
+    }
+    this.active = next;
+    if (!next) {
+      this.clock.cancel();
+      this.ocean.setPointer(0, 0, false);
+      this.ripple.clear();
+      return;
+    }
+    this.clock.resetTiming();
+    this.clock.schedule();
+  }
+
+  private queueResize() {
+    window.clearTimeout(this.resizeTimer);
+    this.resizeTimer = window.setTimeout(() => this.resizeNow(), 120);
+  }
 
   private resizeNow() {
     if (this.disposed) return;
     const rect = this.root.getBoundingClientRect();
-    const width = Math.max(1, Math.round(rect.width));
-    const height = Math.max(1, Math.round(rect.height));
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    if (width === this.width && height === this.height && dpr === this.dpr) return;
-    this.width = width;
-    this.height = height;
-    this.dpr = dpr;
-    this.zoneSnapshot = measureCalmZones(this.root, width, height);
-    this.ocean?.resize(width, height);
-    this.ripple.resize(width, height, dpr, this.zoneSnapshot);
-    this.ripple.setStrength(this.settings.rippleStrength);
-    this.last = 0;
-    this.lastPaint = 0;
-    this.accumulator = 0;
-    this.ripple.resetClock(performance.now());
-    this.applySettings();
-    this.schedule();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (w === this.width && h === this.height && dpr === this.dpr) return;
+    this.width = w; this.height = h; this.dpr = dpr;
+    this.ocean.resize(w, h);
+    this.ripple.resize(w, h, dpr);
+    this.updateActivity();
   }
 
-  private applySettings() {
-    const settings = this.settings;
-    if (this.ocean) {
-      this.ocean.setStrength(settings.oceanStrength);
-      this.ocean.setInkColor(settings.inkColor);
-      this.ocean.setGrain(settings.grain);
-      this.ocean.setSharks(settings.sharks);
-      this.ocean.setFishDensity(settings.fishDensity);
-      const canvas = this.ocean.canvas;
-      if (canvas) canvas.style.display = settings.ocean ? 'block' : 'none';
-    }
-    this.ripple.setStrength(settings.rippleStrength);
-    if (!settings.ripple || settings.rippleStrength <= 0) this.ripple.clear();
-    this.last = 0;
-    this.lastPaint = 0;
-    if (this.reduced.matches) {
-      if (this.ocean && settings.ocean) this.ocean.paint(1 / 60);
-      this.drawRippleOnce();
-      return;
-    }
-    this.schedule();
-  }
-
-  private drawRippleOnce() {
-    if (this.ripple.active) this.ripple.draw(performance.now(), this.theme, this.settings.rippleStrength);
-  }
-
-  private onVisibility = () => {
-    if (document.hidden) {
-      this.cancelLoop();
-      return;
-    }
-    this.last = 0;
-    this.lastPaint = 0;
-    this.accumulator = 0;
-    this.ripple.resetClock(performance.now());
-    this.schedule();
-  };
-
-  private onReducedMotion = () => {
-    this.schedule();
-    if (this.reduced.matches) {
-      if (this.ocean && this.settings.ocean) this.ocean.paint(1 / 60);
-      this.drawRippleOnce();
-    }
-  };
-
-  private cancelLoop() {
-    if (this.wakeTimer) {
-      window.clearTimeout(this.wakeTimer);
-      this.wakeTimer = 0;
-    }
-    if (this.raf) {
-      cancelAnimationFrame(this.raf);
-      this.raf = 0;
-    }
-  }
-
-  private schedule() {
-    this.cancelLoop();
-    if (this.disposed || document.hidden || this.reduced.matches) return;
-    if (!this.settings.ocean && !this.ripple.active) return;
-    this.raf = requestAnimationFrame(this.frame);
-  }
-
-  private ensureLoop() {
-    if (this.raf || this.wakeTimer || this.disposed || document.hidden || this.reduced.matches) return;
-    this.raf = requestAnimationFrame(this.frame);
-  }
-
-  private queueNextFrame(now: number) {
-    if (this.disposed || document.hidden || this.reduced.matches) return;
-    if (!this.settings.ocean && !this.ripple.active) return;
-    const targetMs = this.ripple.active ? RIPPLE_FRAME_MS : OCEAN_FRAME_MS;
-    const waitMs = targetMs - (performance.now() - now);
-    if (waitMs > 10) {
-      this.wakeTimer = window.setTimeout(() => {
-        this.wakeTimer = 0;
-        if (!this.disposed && !document.hidden && !this.reduced.matches) {
-          this.raf = requestAnimationFrame(this.frame);
-        }
-      }, Math.max(1, Math.floor(waitMs - 6)));
-    } else {
-      this.raf = requestAnimationFrame(this.frame);
-    }
-  }
-
-  private frame = (now: number) => {
-    this.raf = 0;
-    if (this.disposed || document.hidden || this.reduced.matches) return;
-    const targetMs = this.ripple.active ? RIPPLE_FRAME_MS : OCEAN_FRAME_MS;
-    if (this.lastPaint && now - this.lastPaint < targetMs - 1.5) {
-      this.queueNextFrame(this.lastPaint);
-      return;
-    }
+  private tick(now: number, dt: number, stepFn: (speed: number, step: (d: number) => void) => void) {
     const workStart = performance.now();
-    const settings = this.settings;
-    if (settings.ocean && this.ocean) {
-      if (!this.last) this.last = now;
-      const dt = Math.min(0.08, (now - this.last) / 1000);
-      this.last = now;
-      this.accumulator += dt * OCEAN_SPEED * settings.speed;
-      let count = 0;
-      while (this.accumulator >= 1 / 60 && count < 4) {
-        this.ocean.step(1 / 60);
-        this.accumulator -= 1 / 60;
-        count++;
-      }
-      if (count === 4) this.accumulator = 0;
+    if (this.oceanOn) {
+      stepFn(this.speed, (d) => this.ocean.step(d));
       this.ocean.paint(dt);
-    } else {
-      this.last = now;
-      this.accumulator = 0;
     }
-    if (settings.ripple && settings.rippleStrength > 0) {
-      this.ripple.draw(now, this.theme, settings.rippleStrength);
+    if (this.rippleOn && this.ripple.active) {
+      this.ripple.draw(now, this.theme, this.rippleStrength);
     }
-    const work = performance.now() - workStart;
-    this.record(now, work);
-    this.lastPaint = now;
-    if (this.lastDrawn) {
-      this.samples[this.samples.length - 1].interval = now - this.lastDrawn;
-    }
-    this.lastDrawn = now;
-    this.frames++;
-    this.queueNextFrame(now);
-  };
+    this.perfMeter.record(now, performance.now() - workStart);
+  }
 
-  private record(now: number, work: number) {
-    this.samples.push({ at: now, interval: 0, work });
-    if (this.samples.length > MAX_SAMPLES) this.samples.shift();
+  pressAt(x: number, y: number) {
+    if (!this.active || !this.rippleOn || this.rippleStrength <= 0) return;
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    this.ripple.press(x, y, performance.now());
+    this.clock.schedule();
+  }
+
+  setSettings(patch: Record<string, unknown>) {
+    return setSettings(patch as Partial<SharkSettings>);
   }
 
   snapshot() {
-    const ocean = this.ocean?.snapshot() ?? null;
-    const ripple = this.ripple.snapshot();
     return {
-      plugin: 'dsh-ascii-shark',
-      version: '1.2.3',
-      viewport: { width: this.width, height: this.height, dpr: this.dpr },
-      theme: this.theme,
-      settings: { ...this.settings },
-      reducedMotion: this.reduced.matches,
-      running: this.raf !== 0 || this.wakeTimer !== 0,
-      frames: this.frames,
-      oceanError: this.oceanError,
-      ocean: ocean
-        ? {
-            ...ocean,
-            enabled: this.settings.ocean,
-            speed: OCEAN_SPEED * this.settings.speed,
-            fontFamily: '"Cascadia Mono", "Consolas", monospace',
-            drawingFontSize: 12,
-            drawingFontWeight: 600,
-            canvasCss: { width: this.width, height: this.height },
-            dprCap: 1.5,
-          }
-        : null,
-      ripple: {
-        ...ripple,
-        enabled: this.settings.ripple && this.settings.rippleStrength > 0,
-        strength: this.settings.rippleStrength,
-        canvasStyleOpacity: this.ripple.canvasElement.style.opacity,
-        dprCap: 1.5,
-        playbackRate: 0.6,
-      },
-      calmZones: this.zoneSnapshot.map((zone) => ({ ...zone })),
-      perf: this.perf(false),
+      theme: this.theme, width: this.width, height: this.height, dpr: this.dpr,
+      active: this.active, settings: this.settings,
+      ocean: this.ocean.snapshot(),
+      ripple: { mode: this.ripple.mode, active: this.ripple.active, visible: !this.rippleCanvas.hidden },
     };
   }
 
-  perf(reset: boolean) {
-    const samples = this.samples.filter((sample) => sample.interval > 0);
-    const intervals = samples.map((sample) => sample.interval).sort((a, b) => a - b);
-    const works = samples.map((sample) => sample.work);
-    const pick = (values: number[], p: number) =>
-      values.length ? values[Math.min(values.length - 1, Math.floor(values.length * p))] : 0;
-    const result = {
-      frames: samples.length,
-      avgIntervalMs: intervals.length ? intervals.reduce((a, b) => a + b, 0) / intervals.length : 0,
-      p95IntervalMs: pick(intervals, 0.95),
-      maxIntervalMs: intervals.length ? intervals[intervals.length - 1] : 0,
-      avgWorkMs: works.length ? works.reduce((a, b) => a + b, 0) / works.length : 0,
-      maxWorkMs: works.length ? Math.max(...works) : 0,
-      longFrames20: intervals.filter((value) => value > 20).length,
-      longFrames50: intervals.filter((value) => value > 50).length,
-      windowMs: samples.length ? samples[samples.length - 1].at - samples[0].at : 0,
-    };
-    if (reset) this.samples = [];
-    return result;
-  }
-
-  setSettings(patch: Partial<SharkSettings>) {
-    return setSettings(patch);
-  }
+  perf(reset = false) { return this.perfMeter.report(reset); }
 
   dispose() {
     if (this.disposed) return;
-    this.disposed = true;
-    this.cancelLoop();
-    if (this.resizeTimer) window.clearTimeout(this.resizeTimer);
-    window.removeEventListener('pointerdown', this.onPointerDown, true);
-    document.removeEventListener('visibilitychange', this.onVisibility);
-    window.removeEventListener('resize', this.onWindowResize);
-    this.reduced.removeEventListener('change', this.onReducedMotion);
-    this.observer.disconnect();
-    this.offSettings();
+    this.disposed = true; this.active = false;
+    this.clock.cancel();
+    window.clearTimeout(this.resizeTimer);
+    this.resizeObserver.disconnect();
     this.offTheme();
+    this.offSettings();
+    this.reduceMotion.removeEventListener('change', this.onActivityChange);
+    document.removeEventListener('visibilitychange', this.onActivityChange);
+    window.removeEventListener('pointermove', this.onPointerMove);
+    window.removeEventListener('pointerdown', this.onPointerDown, true);
+    window.removeEventListener('pointerleave', this.onPointerLeave);
+    window.removeEventListener('blur', this.onWindowBlur);
     this.ripple.clear();
-    this.ocean?.dispose();
+    this.ocean.dispose();
   }
+
+  private readonly onActivityChange = () => this.updateActivity();
+  private readonly onPointerLeave = () => this.ocean.setPointer(0, 0, false);
+  private readonly onWindowBlur = () => this.ocean.setPointer(0, 0, false);
+
+  private readonly onPointerMove = (event: PointerEvent) => {
+    if (!this.active || !this.oceanOn) return;
+    const rect = this.root.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    this.ocean.setPointer(x, y, x >= 0 && y >= 0 && x < rect.width && y < rect.height);
+  };
+
+  private readonly onPointerDown = (event: PointerEvent) => {
+    if (!this.active || event.button !== 0) return;
+    const rect = this.root.getBoundingClientRect();
+    const x = event.clientX - rect.left, y = event.clientY - rect.top;
+    if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return;
+    const target = event.target as HTMLElement | null;
+    if (this.oceanOn && !target?.closest(INTERACTIVE)) this.ocean.poke(x, y);
+    if (this.rippleOn && this.rippleStrength > 0) {
+      this.ripple.press(x, y, performance.now());
+      this.clock.schedule();
+    }
+  };
 }

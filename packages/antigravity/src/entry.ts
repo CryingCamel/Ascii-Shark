@@ -5,7 +5,7 @@
  * clean teardown and live external config synchronization across windows.
  */
 import { OceanScene } from './scene';
-import { SettingsStore, type SharkSettings } from './settings';
+import { SettingsStore, type SharkSettings } from '../../core/settings';
 import { SettingsUiController } from './settings-ui';
 
 const BINDING_NAME = '__agAsciiSharkCall';

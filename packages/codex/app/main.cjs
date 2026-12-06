@@ -15,7 +15,7 @@ const configFile = path.join(data, 'settings.json');
 let config = readSettings(configFile);
 let win = null, native, timer, tickMs = 100, ready = false, creating = false, quitting = false;
 let stopWatching;
-let lastBounds = '', lastVisible = false, lastTheme = '', target = null, preferred = null, metrics = {}, lastSaved = 0, lastState = '', binding = null, login = null;
+let lastBounds = '', lastVisible = false, lastTheme = '', target = null, preferred = null, metrics = {}, lastSaved = 0, lastStatusKey = '', lastState = '', binding = null, login = null;
 const WM_INPUT = 0x00ff;
 let inputEnabled = false, inputFailed = false, lastPressAt = -Infinity;
 let ripplePresses = 0;
@@ -80,11 +80,14 @@ function handleRippleInput(overlay, message) {
     log('ripple-input-error', String(error));
   }
 }
-function saveStatus() {
+function saveStatus(force = false) {
   const status = { appVersion: app.getVersion(), pid: process.pid, updatedAt: new Date().toISOString(), attached: lastVisible && !!target, paused: config.paused,
     target: target ? { hwnd: target.hwnd, pid: target.pid, exe: target.exe, physicalBounds: target.bounds, focused: target.focused } : null,
     theme: lastTheme, bounds: win && !win.isDestroyed() ? win.getBounds() : null, binding, login, tray: false, config, metrics,
     rippleInput: { registered: inputEnabled, presses: ripplePresses } };
+  const key = JSON.stringify({ ...status, updatedAt: '' });
+  if (!force && key === lastStatusKey) return;
+  lastStatusKey = key;
   try { fs.writeFileSync(path.join(data, 'status.json.tmp'), JSON.stringify(status, null, 2)); fs.renameSync(path.join(data, 'status.json.tmp'), path.join(data, 'status.json')); } catch (error) { log('status-write-error', String(error)); }
 }
 async function createOverlay(firstTarget) {
@@ -153,8 +156,8 @@ function tick() {
         setRippleInput(win, lastVisible && config.ripple && config.rippleStrength > 0);
       }
     }
-    if (Date.now() - lastSaved > 5000) { saveStatus(); lastSaved = Date.now(); }
-    const desiredMs = active && target?.focused ? 100 : 350;
+    if (Date.now() - lastSaved > 15000) { saveStatus(false); lastSaved = Date.now(); }
+    const desiredMs = !target ? 1000 : (active && target.focused ? 100 : 350);
     if (desiredMs !== tickMs) {
       tickMs = desiredMs;
       if (timer) { clearInterval(timer); timer = setInterval(tick, tickMs); }
@@ -179,4 +182,4 @@ else {
   }).catch(error => { log('fatal', String(error.stack || error)); app.quit(); });
 }
 app.on('window-all-closed', () => { /* Hidden monitor survives Codex closing; recreate for its next window. */ });
-app.on('before-quit', () => { quitting = true; clearInterval(timer); stopWatching?.(); setRippleInput(win, false); globalShortcut.unregisterAll(); lastVisible = false; saveStatus(); log('stopped'); });
+app.on('before-quit', () => { quitting = true; clearInterval(timer); stopWatching?.(); setRippleInput(win, false); globalShortcut.unregisterAll(); lastVisible = false; saveStatus(true); log('stopped'); });

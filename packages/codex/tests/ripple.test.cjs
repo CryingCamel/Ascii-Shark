@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { buildSync } = require('esbuild');
 const path = require('node:path');
-const { createWaveField, GLYPHS } = require('../vendor/obsidian-prism/ripple-core.js');
+const { createWaveField, GLYPHS } = require('../../core/obsidian-prism/ripple-core.js');
 const moduleBox = { exports: {} };
 const code = buildSync({ entryPoints: [path.resolve(__dirname, '../src/ripple.ts')], bundle: true, format: 'cjs', write: false }).outputFiles[0].text;
 vm.runInNewContext(code, { module: moduleBox, exports: moduleBox.exports });

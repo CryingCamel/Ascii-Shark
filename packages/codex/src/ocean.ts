@@ -4,8 +4,8 @@
  * timer-aligned rAF (60 FPS during active ripples). Keeps animating while the
  * overlay is visible (even when Codex is unfocused); pauses only when hidden.
  */
-import { World, type SharkSpec } from '../vendor/ascii-sharks/src/world';
-import { AsciiRenderer } from '../vendor/ascii-sharks/src/renderer';
+import { World, type SharkSpec } from '../../core/ascii-sharks/world';
+import { AsciiRenderer } from '../../core/ascii-sharks/renderer';
 import { RippleCanvas } from './ripple';
 
 type Press = { x: number; y: number; owner: string };
@@ -150,7 +150,7 @@ function frame(now: number) {
     return;
   }
   lastPaint = now;
-  const dt = Math.min(.08, (now - last) / 1000);
+  const dt = Math.min(.08, Math.max(0, (now - last) / 1000));
   last = now;
   accumulator += dt * state.speed;
   let count = 0;

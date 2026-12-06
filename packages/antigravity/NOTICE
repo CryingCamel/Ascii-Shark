@@ -146,6 +146,29 @@ Summary of modifications (2026-12-01):
     ocean keeps swimming whenever the host window is visible (including while
     unfocused) and pauses only when the page is hidden or minimized.
 
+Summary of modifications (2026-12-06):
+  - Consolidated duplicated vendor and runtime code across Antigravity, DSH,
+    and Codex into a single shared `packages/core/` layer (removing 3x copies
+    of `ascii-sharks`, `ripple-core.js`, `ocean.ts`, `ripple.ts`, `settings.ts`,
+    and dead `engine.ts`), reducing total handwritten codebase by >60%.
+  - Trimmed the unused Brand Horizon Glow subsystem (~1,040 lines) from
+    `packages/core/obsidian-prism/ripple-core.js` while keeping wave physics,
+    glyph field, spectrum, WebGL2/2D renderers, and all attribution intact.
+  - Algorithmic & Canvas2D renderer overhaul (`packages/core/ascii-sharks/`):
+    256-entry species `halfWidth` LUT, precomputed spine segments with per-row
+    active segment clipping and margin early-reject, local 3-segment corner
+    subsampling, column-span sparse wake diffusion, active-heat list, integer
+    1:1 device-pixel pre-baked glyph sprite atlas, zero-allocation integer-slot
+    style bucketing, spatial-hash shark feeding/prey search, and dead-fish
+    compaction when lowering `fishDensity`.
+  - Bug fixes across all three clients: 8s idle WebGL2 teardown on `RippleLayer`
+    (fixing idle VRAM retention), shallow body `MutationObserver` + click scan
+    in Antigravity settings UI (fixing AI-streaming observer storm), event-driven
+    CDP reload recovery + 8s idle polling in Antigravity daemon, startup grain
+    double-resize elimination, negative-dt guard, Codex edge-click clamping,
+    zero-GC typed-array `PerfMeter` ring buffer, and Codex idle polling/disk
+    write throttling.
+
 The names "Obsidian Prism", "RMvdesi", "ascii-sharks", and "drewdi" are
 retained solely for attribution and do not imply endorsement by the original
 authors. This project is not affiliated with or endorsed by Google LLC,

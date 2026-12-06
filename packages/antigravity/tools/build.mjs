@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Bundle src/entry.ts -> runtime/ocean-runtime.js for Antigravity ASCII Shark.
- * Includes ascii-sharks (MIT) and Obsidian Prism 1.0.7 ripple-core (GPL-3.0-only).
+ * Resolves shared core from ./core (standalone) or ../../core (monorepo).
  */
 import { existsSync } from 'node:fs';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -20,16 +20,31 @@ async function loadEsbuild() {
     join(root, '..', 'codex', 'node_modules', 'esbuild', 'lib', 'main.js'),
   ].filter(Boolean);
   for (const candidate of candidates) {
-    if (existsSync(candidate)) {
-      return import(pathToFileURL(candidate).href);
-    }
+    if (existsSync(candidate)) return import(pathToFileURL(candidate).href);
   }
   throw new Error('esbuild not found. Run `npm install` or set ESBUILD_JS.');
 }
 
+const localCore = join(root, 'core');
+const monoCore = resolve(root, '..', 'core');
+const coreDir = existsSync(localCore) ? localCore : monoCore;
+
+const coreAliasPlugin = {
+  name: 'resolve-core',
+  setup(build) {
+    build.onResolve({ filter: /^\.\.\/\.\.\/core\// }, (args) => {
+      const rel = args.path.replace(/^\.\.\/\.\.\/core\//, '');
+      const base = join(coreDir, rel);
+      for (const ext of ['', '.ts', '.tsx', '.js', '.mjs']) {
+        if (existsSync(base + ext)) return { path: base + ext };
+      }
+      return { path: base };
+    });
+  },
+};
+
 const esbuild = await loadEsbuild();
 await mkdir(join(root, 'runtime'), { recursive: true });
-
 const banner = `/*! antigravity-ascii-shark ${pkg.version} | GPL-3.0-only | includes stackedlol/ascii-sharks (MIT) and Obsidian Prism 1.0.7 ripple-core (GPL-3.0-only). See LICENSE, NOTICE and THIRD_PARTY_NOTICES.md. */`;
 
 await esbuild.build({
@@ -41,8 +56,8 @@ await esbuild.build({
   minify: true,
   legalComments: 'eof',
   banner: { js: banner },
+  plugins: [coreAliasPlugin],
   outfile: join(root, 'runtime', 'ocean-runtime.js'),
   logLevel: 'info',
 });
-
 console.log('Built runtime/ocean-runtime.js successfully.');

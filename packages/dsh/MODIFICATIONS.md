@@ -99,3 +99,21 @@ by RMvdesi.
   ocean now keeps animating while the DSH window is visible, including when it
   is unfocused, and pauses only on `visibilitychange` to hidden (minimized or
   occluded windows).
+
+## Core consolidation, speed & bug-fix overhaul (2026-12-06)
+
+- Consolidated duplicated `src/vendor/`, `src/ocean.ts`, `src/ripple.ts`, and
+  settings normalization into the shared `packages/core/` layer (staged into
+  `core/` automatically during `npm pack` via `tools/stage-core.mjs` for full
+  GPL-3.0 corresponding-source compliance).
+- Trimmed the unused Brand Horizon Glow subsystem from
+  `core/obsidian-prism/ripple-core.js`; wave field, glyph field, spectrum, and
+  WebGL2/2D renderers remain unchanged.
+- Upgraded `core/ascii-sharks/{world,renderer}.ts` with species `halfWidth`
+  LUT, precomputed spine segment tables, row/margin early-reject, sparse wake
+  column spans, pre-baked 1:1 integer-pixel glyph sprite atlas, zero-allocation
+  integer-slot bucketing, spatial-hash feeding/prey search, and dead-fish array
+  compaction.
+- Added 8-second idle WebGL2 teardown to `core/ripple.ts`, eliminated startup
+  double-resize when saved `grain !== 1`, guarded negative `dt`, and replaced
+  per-frame `PerfMeter` array churn with fixed `Float64Array` ring buffers.
