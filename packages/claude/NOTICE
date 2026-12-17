@@ -169,7 +169,7 @@ Summary of modifications (2026-12-06):
     zero-GC typed-array `PerfMeter` ring buffer, and Codex idle polling/disk
     write throttling.
 
-Summary of modifications (2026-12-17):
+Summary of modifications (2026-12-17, contributed by shsgks — https://github.com/shsgks):
   - Added Windows Claude Desktop adapter (`packages/claude/`), including support
     for Claude Desktop's built-in Claude Code workspace, using a zero-ASAR
     transparent click-through Electron overlay bound via Win32 APIs + Koffi,

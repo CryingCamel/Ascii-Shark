@@ -4,13 +4,13 @@
 
 # ASCII Shark
 
-Des requins en ASCII et des ondes au clic en arrière-plan pour Antigravity, DeepSeek Harness et Codex.
+Des requins en ASCII et des ondes au clic en arrière-plan pour Antigravity, DeepSeek Harness, Claude Desktop et Codex.
 
 [**简体中文**](./README.md) · [**English**](./README.en.md) · [**日本語**](./README.ja.md) · [**Français**](./README.fr.md)
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-2563eb?style=flat-square" alt="License: GPL-3.0-only" /></a>
-  <img src="https://img.shields.io/badge/Clients-Antigravity%20%7C%20DSH%20%7C%20Codex-0f172a?style=flat-square" alt="Supported Clients" />
+  <img src="https://img.shields.io/badge/Clients-Antigravity%20%7C%20DSH%20%7C%20Claude%20%7C%20Codex-0f172a?style=flat-square" alt="Supported Clients" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-1e293b?style=flat-square" alt="Platform: Windows" />
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Attribution-NOTICE-7c3aed?style=flat-square" alt="Attribution Notice" /></a>
 </p>
@@ -25,40 +25,59 @@ Des requins en ASCII et des ondes au clic en arrière-plan pour Antigravity, Dee
 
 </div>
 
-> Note : projet communautaire indépendant sous licence `GPL-3.0-only`, sans lien officiel avec Google, OpenAI, DeepSeek, ni les auteurs d'`ascii-sharks` et d'`Obsidian Prism`.
+> Note : projet communautaire indépendant sous licence `GPL-3.0-only`, sans lien officiel avec Anthropic, Google, OpenAI, DeepSeek, ni les auteurs d'`ascii-sharks` et d'`Obsidian Prism`.
 
 ---
 
 ## En bref
 
-Ce dépôt adapte l'océan ASCII de [stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks) pour trois clients IA de bureau, avec en plus les ondulations en caractères au clic reprises d'[Obsidian Prism](https://github.com/RMvdesi/obsidian-prism). La couche reste transparente aux clics (`pointer-events: none`) et suit automatiquement le thème clair ou sombre du client.
+Ce dépôt adapte l'océan ASCII de [stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks) pour quatre clients IA de bureau, avec en plus les ondulations en caractères au clic reprises d'[Obsidian Prism](https://github.com/RMvdesi/obsidian-prism). La couche reste transparente aux clics (`pointer-events: none`) et suit automatiquement le thème clair ou sombre du client.
 
-Trois éditions sont réunies ici :
+Quatre éditions sont réunies ici :
 
 - **Google Antigravity** ([`packages/antigravity`](./packages/antigravity)) : version complète avec panneau de réglages, injectée via Sidecar + CDP sans toucher aux fichiers ASAR.
 - **DeepSeek Harness (DSH)** ([`packages/dsh`](./packages/dsh)) : version complète, intégrée directement dans Paramètres → ASCII ocean.
+- **Claude Desktop** ([`packages/claude`](./packages/claude)) : **version complète** (compatible avec l'espace Claude Code intégré), basée sur une fenêtre Electron transparente liée via Win32 (`koffi`) sans modifier `app.asar` ni ouvrir de port CDP, avec bouton flottant dans la fenêtre, panneau de réglages en direct, icône de barre des tâches et 3 préréglages.
 - **Codex Desktop** ([`packages/codex`](./packages/codex)) : **version encore incomplète** (voir ci-dessous).
 
 ### État actuel de la version Codex
 
-La version Codex se limite pour l'instant au minimum fonctionnel : 5 requins par défaut qui suivent la fenêtre, thème clair/sombre DWM, ondes au clic et pause via `Ctrl+Alt+Shift+O`. Elle **n'a pas encore d'interface de configuration** ni d'éditeur par requin — pour changer l'opacité, la vitesse ou les ondes, il faut éditer `data/settings.json` à la main ou passer des options en ligne de commande. Testée uniquement sur un seul écran Windows. Pour tout régler confortablement, utilisez plutôt la version Antigravity ou DSH.
+La version Codex se limite pour l'instant au minimum fonctionnel : 5 requins par défaut qui suivent la fenêtre, thème clair/sombre DWM, ondes au clic et pause via `Ctrl+Alt+Shift+O`. Elle **n'a pas encore d'interface de configuration** ni d'éditeur par requin — pour changer l'opacité, la vitesse ou les ondes, il faut éditer `data/settings.json` à la main ou passer des options en ligne de commande. Testée uniquement sur un seul écran Windows. Pour tout régler confortablement, utilisez plutôt la version Antigravity, DSH ou Claude Desktop.
 
 ---
 
 ## Comparatif
 
-| | Google Antigravity (`packages/antigravity`) | DeepSeek Harness (`packages/dsh`) | Codex Desktop (`packages/codex`) |
-| :--- | :--- | :--- | :--- |
-| État | Complète | Complète | Aperçu (sans interface de réglage) |
-| Intégration | Démon Sidecar + CDP | Plugin Cordis natif (`client.js`) | Fenêtre Electron transparente + Win32 |
-| Requins | Jusqu'à 8 requins (8 espèces), taille et teinte par requin | Identique | 5 requins fixes par défaut |
-| Apparence & ondes | Densité des poissons, opacité, teinte d'encre, vitesse, taille de grille, ondes | Identique | `data/settings.json` ou options CLI uniquement |
-| Accès aux réglages | `Ctrl+Alt+Shift+S` ou carte Paramètres → Apparence | Paramètres → ASCII ocean | Aucun (`Ctrl+Alt+Shift+O` pause/reprise) |
-| Fichier de config | `~/.gemini/config/ascii-shark.json` (sync multi-fenêtres) | `localStorage` (`dsh-ascii-shark.settings.v1`) | `packages/codex/data/settings.json` |
+| | Google Antigravity (`packages/antigravity`) | DeepSeek Harness (`packages/dsh`) | Claude Desktop (`packages/claude`) | Codex Desktop (`packages/codex`) |
+| :--- | :--- | :--- | :--- | :--- |
+| État | Complète | Complète | Complète | Aperçu (sans interface de réglage) |
+| Intégration | Démon Sidecar + CDP | Plugin Cordis natif (`client.js`) | Fenêtre Electron transparente + Win32 | Fenêtre Electron transparente + Win32 |
+| Requins | Jusqu'à 8 requins (8 espèces), taille et teinte par requin | Identique | Identique (5 requins ambre chaud par défaut) | 5 requins fixes par défaut |
+| Apparence & ondes | Densité des poissons, opacité, teinte d'encre, vitesse, taille de grille, ondes | Identique | Identique (+ 3 préréglages, choix du thème et position du bouton) | `data/settings.json` ou options CLI uniquement |
+| Accès aux réglages | `Ctrl+Alt+Shift+S` ou carte Paramètres → Apparence | Paramètres → ASCII ocean | Bouton requin dans Claude / `Ctrl+Alt+Shift+S` / icône de zone de notification | Aucun (`Ctrl+Alt+Shift+O` pause/reprise) |
+| Fichier de config | `~/.gemini/config/ascii-shark.json` (sync multi-fenêtres) | `localStorage` (`dsh-ascii-shark.settings.v1`) | `packages/claude/data/settings.json` | `packages/codex/data/settings.json` |
 
 ---
 
-## Personnalisation (Antigravity & DSH)
+## Aperçu Claude Desktop
+
+Les pigments en thème clair sont calibrés pour garder des teintes nettes (ambre, corail, sarcelle, indigo, violet) sur le fond blanc chaud (`#FCFCFB`) de Claude Desktop, avec un panneau flottant ouvrable directement depuis le coin inférieur droit :
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/claude-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/claude-light.png" />
+    <img src="assets/screenshots/claude-light.png" width="100%" alt="Aperçu Claude Desktop ASCII Shark" />
+  </picture>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/claude-settings-light.png" width="460" alt="Panneau de réglages Claude Desktop ASCII Shark" />
+</p>
+
+---
+
+## Personnalisation (Antigravity, DSH & Claude Desktop)
 
 <p align="center">
   <picture>
@@ -113,7 +132,17 @@ pwsh -File .\Install.ps1
 - **Web** : `dsh plugin --profile web add dsh-ascii-shark`
 - **Dossier local** : exécutez `pwsh -File .\Install.ps1` dans `packages\dsh`, puis sélectionnez ce dossier dans *Installer depuis un dossier local*.
 
-### 3. Codex Desktop (`packages/codex`)
+### 3. Claude Desktop (`packages/claude`)
+
+```powershell
+cd packages\claude
+pwsh -File .\Install.ps1
+```
+
+- Ne modifie jamais `app.asar` et ne nécessite pas `--remote-debugging-port`. Suit la fenêtre principale de Claude Desktop (y compris l'onglet Claude Code) en ignorant les sous-processus CLI sans interface (ajoutez `-ChinaMirror` pour `npmmirror` ou `-NoAutoStart` pour ne pas enregistrer la tâche de démarrage).
+- Ouvrez les réglages via le bouton requin discret en bas à droite de Claude (déplaçable en bas à gauche ou masquable ; clic droit pour mettre en pause), `Ctrl+Alt+Shift+S` ou la barre des tâches. Désinstallation : `pwsh -File .\Uninstall.ps1`.
+
+### 4. Codex Desktop (`packages/codex`)
 
 ```powershell
 cd packages\codex
@@ -126,4 +155,4 @@ pwsh -File .\Install.ps1
 
 ## Licence et crédits
 
-Le moteur marin vient d'[stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks) (MIT, Copyright © 2026 drewdi, commit `a0074c16`), mais les trois éditions embarquent `ripple-core.js` d'[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 1.0.7 (**GPL-3.0-only + Section 7**, Copyright © 2026 RMvdesi). L'ensemble est donc distribué sous **GPL-3.0-only** avec tout le code source correspondant. Voir [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE) et [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+Le moteur marin vient d'[stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks) (MIT, Copyright © 2026 drewdi, commit `a0074c16`), mais les quatre éditions embarquent `ripple-core.js` d'[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 1.0.7 (**GPL-3.0-only + Section 7**, Copyright © 2026 RMvdesi). L'ensemble est donc distribué sous **GPL-3.0-only** avec tout le code source correspondant. Voir [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE) et [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

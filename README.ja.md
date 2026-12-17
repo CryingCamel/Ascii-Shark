@@ -4,13 +4,13 @@
 
 # ASCII Shark
 
-AI デスクトップクライアントのウィンドウ全体で ASCII のサメと魚群が泳ぐプラグイン（Antigravity / DeepSeek Harness / Codex 対応）。
+AI デスクトップクライアントのウィンドウ全体で ASCII のサメと魚群が泳ぐプラグイン（Antigravity / DeepSeek Harness / Claude Desktop / Codex 対応）。
 
 [**简体中文**](./README.md) · [**English**](./README.en.md) · [**日本語**](./README.ja.md) · [**Français**](./README.fr.md)
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-2563eb?style=flat-square" alt="License: GPL-3.0-only" /></a>
-  <img src="https://img.shields.io/badge/Clients-Antigravity%20%7C%20DSH%20%7C%20Codex-0f172a?style=flat-square" alt="Supported Clients" />
+  <img src="https://img.shields.io/badge/Clients-Antigravity%20%7C%20DSH%20%7C%20Claude%20%7C%20Codex-0f172a?style=flat-square" alt="Supported Clients" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-1e293b?style=flat-square" alt="Platform: Windows" />
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Attribution-NOTICE-7c3aed?style=flat-square" alt="Attribution Notice" /></a>
 </p>
@@ -25,7 +25,7 @@ AI デスクトップクライアントのウィンドウ全体で ASCII のサ�
 
 </div>
 
-> 補足：GPL-3.0-only で公開している個人のコミュニティ派生プロジェクトです。Google・OpenAI・DeepSeek および上流 `ascii-sharks`・`Obsidian Prism` の作者とは公式な関係はありません。
+> 補足：GPL-3.0-only で公開している個人のコミュニティ派生プロジェクトです。Anthropic・Google・OpenAI・DeepSeek および上流 `ascii-sharks`・`Obsidian Prism` の作者とは公式な関係はありません。
 
 ---
 
@@ -33,32 +33,51 @@ AI デスクトップクライアントのウィンドウ全体で ASCII のサ�
 
 [stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks) の ASCII 海とサメ群を普段使う AI クライアントに載せ、あわせて [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) のクリック文字波紋を組み合わせたものです。描画レイヤーはクリックや文字選択をすべて透過し、ライト／ダークテーマもクライアントに合わせて自動で切り替わります。
 
-このリポジトリに 3 クライアント分をまとめています：
+このリポジトリに 4 クライアント分をまとめています：
 
 - **Google Antigravity**（[`packages/antigravity`](./packages/antigravity)）：設定パネル付きの通常版。Sidecar + CDP で注入するためクライアント本体は書き換えません。
 - **DeepSeek Harness (DSH)**（[`packages/dsh`](./packages/dsh)）：通常版。「設定 → ASCII海洋」からそのまま調整できます。
+- **Claude Desktop**（[`packages/claude`](./packages/claude)）：**通常版**（内蔵の Claude Code 画面にも対応）。透過 Electron オーバーレイ + Win32 ウィンドウ追従（`koffi`）で動作し、`app.asar` 改変も CDP ポート開放も不要です。ウィンドウ右下のクイックボタン・フレームレス設定パネル・システムトレイ・3 種のプリセットを備えています。
 - **Codex デスクトップ版**（[`packages/codex`](./packages/codex)）：**まだ作りかけのプレビュー版**です（下記参照）。
 
 ### Codex 版の現状について
 
-Codex 版は今のところ「デフォルト 5 匹のサメがウィンドウに追従して泳ぐ・クリックで波紋が出る・`Ctrl+Alt+Shift+O` で一時停止できる」ところまでです。**GUI の設定画面やサメ個別の編集入口はまだありません**。透明度や速度、波紋のオン／オフを変えるには `data/settings.json` を手で編集するか起動引数を渡す必要があります。また、Windows のシングルモニター環境でしか確認していません。ちゃんとカスタマイズして使いたい場合は Antigravity 版か DSH 版をおすすめします。
+Codex 版は今のところ「デフォルト 5 匹のサメがウィンドウに追従して泳ぐ・クリックで波紋が出る・`Ctrl+Alt+Shift+O` で一時停止できる」ところまでです。**GUI の設定画面やサメ個別の編集入口はまだありません**。透明度や速度、波紋のオン／オフを変えるには `data/settings.json` を手で編集するか起動引数を渡す必要があります。また、Windows のシングルモニター環境でしか確認していません。ちゃんとカスタマイズして使いたい場合は Antigravity 版・DSH 版・Claude Desktop 版をおすすめします。
 
 ---
 
-## 3 クライアント比較
+## 4 クライアント比較
 
-| 項目 | Google Antigravity (`packages/antigravity`) | DeepSeek Harness (`packages/dsh`) | Codex Desktop (`packages/codex`) |
-| :--- | :--- | :--- | :--- |
-| 状態 | 通常版 | 通常版 | プレビュー版（設定 UI なし） |
-| 仕組み | Sidecar デーモン + CDP 注入 | DSH ネイティブプラグイン（`client.js`） | 透過 Electron ウィンドウ + Win32 追従 |
-| サメ編成 | 最大 8 匹・8 種類を自由に追加／削除、体長と色を個別設定 | 同左 | 固定 5 匹 |
-| 外観・波紋 | 魚群密度、不透明度、インク色（ピッカー付き）、速度、文字サイズ、クリック波紋 | 同左 | `data/settings.json` 手動編集または起動引数のみ |
-| 設定の開き方 | `Ctrl+Alt+Shift+S` または「設定 → 外観」下部 | 「設定 → ASCII海洋」 | GUI なし（`Ctrl+Alt+Shift+O` で一時停止／再開） |
-| 設定保存先 | `~/.gemini/config/ascii-shark.json`（複数ウィンドウ同期） | `localStorage`（`dsh-ascii-shark.settings.v1`） | `packages/codex/data/settings.json` |
+| 項目 | Google Antigravity (`packages/antigravity`) | DeepSeek Harness (`packages/dsh`) | Claude Desktop (`packages/claude`) | Codex Desktop (`packages/codex`) |
+| :--- | :--- | :--- | :--- | :--- |
+| 状態 | 通常版 | 通常版 | 通常版 | プレビュー版（設定 UI なし） |
+| 仕組み | Sidecar デーモン + CDP 注入 | DSH ネイティブプラグイン（`client.js`） | 透過 Electron ウィンドウ + Win32 追従 | 透過 Electron ウィンドウ + Win32 追従 |
+| サメ編成 | 最大 8 匹・8 種類を自由に追加／削除、体長と色を個別設定 | 同左 | 同左（既定は暖アンバー 5 匹編成） | 固定 5 匹 |
+| 外観・波紋 | 魚群密度、不透明度、インク色（ピッカー付き）、速度、文字サイズ、クリック波紋 | 同左 | 同左（3 種のクイックプリセット・テーマ上書き・ウィンドウ内ボタン位置付き） | `data/settings.json` 手動編集または起動引数のみ |
+| 設定の開き方 | `Ctrl+Alt+Shift+S` または「設定 → 外観」下部 | 「設定 → ASCII海洋」 | Claude ウィンドウ内サメボタン / `Ctrl+Alt+Shift+S` / トレイアイコン | GUI なし（`Ctrl+Alt+Shift+O` で一時停止／再開） |
+| 設定保存先 | `~/.gemini/config/ascii-shark.json`（複数ウィンドウ同期） | `localStorage`（`dsh-ascii-shark.settings.v1`） | `packages/claude/data/settings.json` | `packages/codex/data/settings.json` |
 
 ---
 
-## カスタマイズ内容（Antigravity & DSH）
+## Claude Desktop プレビュー
+
+ライトモードでも各カラー（アンバー／コーラル／ティール／インディゴ／バイオレット）が灰色にくすまないよう発色を調整し、ウィンドウ内ボタンからリアルタイムに編集できる設定モーダルを備えています：
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/claude-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/claude-light.png" />
+    <img src="assets/screenshots/claude-light.png" width="100%" alt="Claude Desktop ASCII Shark プレビュー" />
+  </picture>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/claude-settings-light.png" width="460" alt="Claude Desktop ASCII Shark 設定パネル" />
+</p>
+
+---
+
+## カスタマイズ内容（Antigravity・DSH & Claude Desktop）
 
 <p align="center">
   <picture>
@@ -113,7 +132,17 @@ pwsh -File .\Install.ps1
 - **Web 版**：`dsh plugin --profile web add dsh-ascii-shark`
 - **ローカルフォルダ**：`packages\dsh` で `pwsh -File .\Install.ps1` を走らせたあと、DSH の「ローカルフォルダからインストール」で同フォルダを選択。
 
-### 3. Codex デスクトップ版（`packages/codex`）
+### 3. Claude Desktop（`packages/claude`）
+
+```powershell
+cd packages\claude
+pwsh -File .\Install.ps1
+```
+
+- `app.asar` を変更せず、CDP デバッグポートも不要です。Claude Desktop のメインウィンドウ（内蔵の Claude Code 画面を含む）に追従し、ヘッドレス `claude-code` CLI 子プロセスは自動で除外します（中国本土ミラー利用時は `-ChinaMirror`、自動起動登録を省く場合は `-NoAutoStart`）。
+- ウィンドウ右下の半透明サメボタン（設定で左下へ移動／非表示可、右クリックで一時停止／再開）、`Ctrl+Alt+Shift+S`、またはシステムトレイから設定パネルを開けます。削除は `pwsh -File .\Uninstall.ps1`。
+
+### 4. Codex デスクトップ版（`packages/codex`）
 
 ```powershell
 cd packages\codex
