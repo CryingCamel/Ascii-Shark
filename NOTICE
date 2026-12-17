@@ -169,7 +169,24 @@ Summary of modifications (2026-12-06):
     zero-GC typed-array `PerfMeter` ring buffer, and Codex idle polling/disk
     write throttling.
 
-The names "Obsidian Prism", "RMvdesi", "ascii-sharks", and "drewdi" are
-retained solely for attribution and do not imply endorsement by the original
-authors. This project is not affiliated with or endorsed by Google LLC,
-OpenAI, or DeepSeek.
+Summary of modifications (2026-12-17):
+  - Added Windows Claude Desktop adapter (`packages/claude/`), including support
+    for Claude Desktop's built-in Claude Code workspace, using a zero-ASAR
+    transparent click-through Electron overlay bound via Win32 APIs + Koffi,
+    DWM light/dark sync, raw mouse input click ripples, in-window floating
+    quick-settings button (bottom-right / bottom-left / hidden), system tray
+    menu, frameless live graphical settings modal (`Ctrl+Alt+Shift+S`, 0-8
+    sharks across 8 species, per-shark size/tone, ink picker, and 3 quick
+    presets), `Ctrl+Alt+Shift+O` pause/resume, and independent scheduled
+    guardian (`ClaudeAsciiOcean`).
+  - Fixed shared `packages/core/ocean.ts` `setPointer()` and `poke()` wrappers
+    to update `world.pointer` and call `world.splash(x, y)` matching `World`.
+  - Improved light-mode pigment rendering in `packages/core/ascii-sharks/renderer.ts`
+    so explicit shark tones (`teal`, `indigo`, `violet`, `amber`, `coral`) and
+    custom `inkColor` values retain vivid hue on light/white host backgrounds
+    instead of collapsing to dark gray, while preserving neutral ink for `auto`.
+
+The names "Obsidian Prism", "RMvdesi", "ascii-sharks", "drewdi", and
+"CryingCamel" are retained solely for attribution and do not imply endorsement
+by the original authors. This project is not affiliated with or endorsed by
+Anthropic, Google LLC, OpenAI, or DeepSeek.

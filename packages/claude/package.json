@@ -1,0 +1,21 @@
+{
+  "name": "claude-ascii-ocean",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Claude Desktop 整窗 ASCII 海洋与可自定义鲨鱼群（透明浮窗 + Win32 窗口绑定）",
+  "main": "app/main.cjs",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "check": "node --check app/main.cjs && node --check app/native.cjs && node --check app/settings.cjs && node --check app/guardian.cjs && node --check app/preload.cjs && node --check app/preload-settings.cjs && node --check app/preload-dock.cjs && node --check app/dock.js"
+  },
+  "dependencies": {
+    "electron": "45.2.1",
+    "koffi": "3.3.6"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
