@@ -30,6 +30,17 @@ export const TONE_TINTS: readonly (readonly [number, number, number])[] = [
   [1.04, 0.78, 1.2], [1.18, 0.98, 0.66], [1.2, 0.78, 0.74],
 ];
 
+// Direct light-mode pigment inks so explicit shark tones stay vivid on white/light UIs
+// instead of collapsing to muddy gray via dark-theme chroma subtraction.
+const LIGHT_TONE_RGB: readonly (readonly [number, number, number] | null)[] = [
+  null,             // auto: preserve crisp neutral ink
+  [18, 146, 156],   // teal
+  [54, 88, 212],    // indigo
+  [130, 72, 204],   // violet
+  [204, 120, 26],   // amber
+  [226, 78, 56],    // coral
+];
+
 const ATLAS_CHARS = ":;t%SX8#@.',`o-*·";
 const CHAR_INDEX: Record<string, number> = Object.create(null);
 for (let i = 0; i < ATLAS_CHARS.length; i++) CHAR_INDEX[ATLAS_CHARS[i]] = i;
@@ -76,9 +87,20 @@ export function inkToRgba(
     ob = cb * invCov * tintB;
   } else {
     const darkest = cr < cg ? (cr < cb ? cr : cb) : (cg < cb ? cg : cb);
-    or = (0.14 * (cov - cr) + 0.86 * (cr - darkest)) * invCov * tintR;
-    og = (0.14 * (cov - cg) + 0.86 * (cg - darkest)) * invCov * tintG;
-    ob = (0.14 * (cov - cb) + 0.86 * (cb - darkest)) * invCov * tintB;
+    const baseR = (0.14 * (cov - cr) + 0.86 * (cr - darkest)) * invCov;
+    const baseG = (0.14 * (cov - cg) + 0.86 * (cg - darkest)) * invCov;
+    const baseB = (0.14 * (cov - cb) + 0.86 * (cb - darkest)) * invCov;
+    const tintMin = tintR < tintG ? (tintR < tintB ? tintR : tintB) : (tintG < tintB ? tintG : tintB);
+    const tintMax = tintR > tintG ? (tintR > tintB ? tintR : tintB) : (tintG > tintB ? tintG : tintB);
+    if (tintMax - tintMin > 0.02) {
+      or = Math.min(255, baseR * 0.35 + tintR * 175);
+      og = Math.min(255, baseG * 0.35 + tintG * 175);
+      ob = Math.min(255, baseB * 0.35 + tintB * 175);
+    } else {
+      or = baseR;
+      og = baseG;
+      ob = baseB;
+    }
   }
   return `rgba(${Math.round(or)},${Math.round(og)},${Math.round(ob)},${(cov / 255).toFixed(3)})`;
 }
@@ -440,12 +462,23 @@ export class AsciiRenderer {
       const species = SHAPES[KINDS[kindIdx]].tint;
       const tone = TONE_TINTS[toneIdx] ?? TONE_TINTS[0];
       const lv = (q / (BLOCK_LEVELS - 1)) * 255;
-      style = inkToRgba(
-        Math.min(255, lv * species[0] * tone[0]),
-        Math.min(255, lv * species[1] * tone[1]),
-        Math.min(255, lv * species[2] * tone[2] + 4),
-        this.dark, this.tintR, this.tintG, this.tintB,
-      );
+      const lightTone = !this.dark ? LIGHT_TONE_RGB[toneIdx] : null;
+      if (lightTone) {
+        const cov = Math.min(255, lv);
+        if (cov <= 0.5) {
+          style = "rgba(0,0,0,0)";
+        } else {
+          const shade = 0.78 + 0.22 * (cov / 255);
+          style = `rgba(${Math.round(lightTone[0] * shade)},${Math.round(lightTone[1] * shade)},${Math.round(lightTone[2] * shade)},${(cov / 255).toFixed(3)})`;
+        }
+      } else {
+        style = inkToRgba(
+          Math.min(255, lv * species[0] * tone[0]),
+          Math.min(255, lv * species[1] * tone[1]),
+          Math.min(255, lv * species[2] * tone[2] + 4),
+          this.dark, this.tintR, this.tintG, this.tintB,
+        );
+      }
       this.skinBlockCache[slot] = style;
     }
     return style;
@@ -462,12 +495,18 @@ export class AsciiRenderer {
       const species = SHAPES[KINDS[kindIdx]].tint;
       const tone = TONE_TINTS[toneIdx] ?? TONE_TINTS[0];
       const lv = 40 + (q / (EDGE_LEVELS - 1)) * 120;
-      style = inkToRgba(
-        Math.min(255, lv * species[0] * tone[0]),
-        Math.min(255, lv * species[1] * tone[1]),
-        Math.min(255, lv * species[2] * tone[2] + 6),
-        this.dark, this.tintR, this.tintG, this.tintB,
-      );
+      const lightTone = !this.dark ? LIGHT_TONE_RGB[toneIdx] : null;
+      if (lightTone) {
+        const a = Math.min(1, (lv + 24) / 255);
+        style = `rgba(${Math.round(lightTone[0] * 0.88)},${Math.round(lightTone[1] * 0.88)},${Math.round(lightTone[2] * 0.88)},${a.toFixed(3)})`;
+      } else {
+        style = inkToRgba(
+          Math.min(255, lv * species[0] * tone[0]),
+          Math.min(255, lv * species[1] * tone[1]),
+          Math.min(255, lv * species[2] * tone[2] + 6),
+          this.dark, this.tintR, this.tintG, this.tintB,
+        );
+      }
       this.edgeGlyphCache[slot] = style;
     }
     return style;
@@ -480,7 +519,12 @@ export class AsciiRenderer {
       const toneIdx = slot % TONE_TINTS.length;
       const species = SHAPES[KINDS[kindIdx]].tint;
       const tone = TONE_TINTS[toneIdx] ?? TONE_TINTS[0];
-      style = inkToRgba(70 * species[0] * tone[0], 70 * species[1] * tone[1], 70 * species[2] * tone[2], this.dark, this.tintR, this.tintG, this.tintB);
+      const lightTone = !this.dark ? LIGHT_TONE_RGB[toneIdx] : null;
+      if (lightTone) {
+        style = `rgba(${Math.round(lightTone[0] * 0.68)},${Math.round(lightTone[1] * 0.68)},${Math.round(lightTone[2] * 0.68)},0.520)`;
+      } else {
+        style = inkToRgba(70 * species[0] * tone[0], 70 * species[1] * tone[1], 70 * species[2] * tone[2], this.dark, this.tintR, this.tintG, this.tintB);
+      }
       this.markGlyphCache[slot] = style;
     }
     return style;

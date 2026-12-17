@@ -4,13 +4,13 @@
 
 # ASCII Shark
 
-在 AI 桌面客户端里养一群 ASCII 鲨鱼，支持 Antigravity、DeepSeek Harness 和 Codex。
+在 AI 桌面客户端里养一群 ASCII 鲨鱼，支持 Antigravity、DeepSeek Harness、Claude Desktop 和 Codex。
 
 [**简体中文**](./README.md) · [**English**](./README.en.md) · [**日本語**](./README.ja.md) · [**Français**](./README.fr.md)
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-2563eb?style=flat-square" alt="License: GPL-3.0-only" /></a>
-  <img src="https://img.shields.io/badge/Clients-Antigravity%20%7C%20DSH%20%7C%20Codex-0f172a?style=flat-square" alt="Supported Clients" />
+  <img src="https://img.shields.io/badge/Clients-Antigravity%20%7C%20DSH%20%7C%20Claude%20%7C%20Codex-0f172a?style=flat-square" alt="Supported Clients" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-1e293b?style=flat-square" alt="Platform: Windows" />
   <a href="./NOTICE"><img src="https://img.shields.io/badge/Attribution-NOTICE-7c3aed?style=flat-square" alt="Attribution Notice" /></a>
 </p>
@@ -25,7 +25,7 @@
 
 </div>
 
-> 说明：这是基于 GPL-3.0-only 开源的社区衍生项目，和 Google、OpenAI、DeepSeek 以及上游 `ascii-sharks`、`Obsidian Prism` 原作者都没有官方关系。
+> 说明：这是基于 GPL-3.0-only 开源的社区衍生项目，和 Anthropic、Google、OpenAI、DeepSeek 以及上游 `ascii-sharks`、`Obsidian Prism` 原作者都没有官方关系。
 
 ---
 
@@ -33,35 +33,54 @@
 
 原本是把 [stackedlol/ascii-sharks](https://github.com/stackedlol/ascii-sharks) 里的字符海洋搬进常用的 AI 桌面客户端，顺手借用了 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 的点击字符水波，做成了覆盖整个窗口的透明背景层。画面不会拦鼠标和键盘输入，深浅主题也会跟着客户端自动切。
 
-仓库里放了三个客户端的版本：
+仓库里放了四个客户端的版本：
 
 - **Google Antigravity**（[`packages/antigravity`](./packages/antigravity)）：完整版，有自定义面板，直接通过 Sidecar 热注入，不改客户端安装包。
 - **DeepSeek Harness (DSH)**（[`packages/dsh`](./packages/dsh)）：完整版，原生接入「设置 → ASCII海洋」。
+- **Claude Desktop**（[`packages/claude`](./packages/claude)）：**完整版**（含内置 Claude Code 任务界面），基于透明 Electron 浮窗 + Win32 窗口绑定，**零改动 `app.asar`、无需开 CDP 端口**，带独立图形设置面板、托盘菜单与暖琥珀水墨预设。
 - **Codex 桌面端**（[`packages/codex`](./packages/codex)）：**目前还是早期版本，功能不完整**（下面单独说明）。
 
 ### 先说清楚 Codex 版的现状
 
 Codex 版现在只做到了“能跑、能跟窗”：有默认的 5 条鲨鱼、深浅主题跟随、左键点击水波，按 `Ctrl+Alt+Shift+O` 可以暂停或继续。但它**还没有图形化的配置入口**，也没法在界面里加减鲨鱼、改单条体型和配色。想微调透明度、速度或开关水波，目前只能手动改 `data/settings.json` 或传命令行参数；另外我只在 Windows 单屏上测过，多屏不同缩放暂时没测。
 
-如果想直接体验完整的自定义功能，建议用 Antigravity 版或 DSH 版。
+如果想直接体验完整的自定义功能，建议用 Antigravity 版、DSH 版或 Claude Desktop 版。
 
 ---
 
-## 三端对比
+## 四端对比
 
-| 项目 | Google Antigravity (`packages/antigravity`) | DeepSeek Harness (`packages/dsh`) | Codex Desktop (`packages/codex`) |
-| :--- | :--- | :--- | :--- |
-| 当前状态 | 完整可用 | 完整可用 | 早期版本（缺少设置界面） |
-| 实现方式 | Sidecar 守护进程 + CDP 热注入 | DSH 原生客户端插件（`client.js`） | 透明 Electron 浮窗 + Win32 窗口绑定 |
-| 鲨鱼编队 | 最多 8 条，8 种随便添删，单条独立改体型和配色 | 同左 | 固定默认 5 条 |
-| 外观与水波 | 鱼群密度、不透明度、墨色（含取色器）、速度、字符大小、点击水波 | 同左 | 仅支持改 `data/settings.json` 或命令行参数 |
-| 设置入口 | `Ctrl+Alt+Shift+S` 弹窗，或「设置 → 外观」底部入口 | 「设置 → ASCII海洋」 | 无图形入口（`Ctrl+Alt+Shift+O` 暂停/继续） |
-| 配置位置 | `~/.gemini/config/ascii-shark.json`（多窗口同步） | `localStorage`（`dsh-ascii-shark.settings.v1`） | `packages/codex/data/settings.json` |
-| 环境要求 | Windows（兼容 macOS/Linux）、Node.js 22.12+，运行零 npm 依赖 | DSH 桌面端 / Web 端，内置产物直接装 | Windows 10/11 x64、Node.js 22.12+（装依赖需联网） |
+| 项目 | Google Antigravity (`packages/antigravity`) | DeepSeek Harness (`packages/dsh`) | Claude Desktop (`packages/claude`) | Codex Desktop (`packages/codex`) |
+| :--- | :--- | :--- | :--- | :--- |
+| 当前状态 | 完整可用 | 完整可用 | 完整可用 | 早期版本（缺少设置界面） |
+| 实现方式 | Sidecar 守护进程 + CDP 热注入 | DSH 原生客户端插件（`client.js`） | 透明 Electron 浮窗 + Win32 窗口绑定 | 透明 Electron 浮窗 + Win32 窗口绑定 |
+| 鲨鱼编队 | 最多 8 条，8 种随便添删，单条独立改体型和配色 | 同左 | 同左（默认 5 条暖琥珀编队） | 固定默认 5 条 |
+| 外观与水波 | 鱼群密度、不透明度、墨色（含取色器）、速度、字符大小、点击水波 | 同左 | 同左（另附 3 套快速预设、主题切换与局内按钮位置） | 仅支持改 `data/settings.json` 或命令行参数 |
+| 设置入口 | `Ctrl+Alt+Shift+S` 弹窗，或「设置 → 外观」底部入口 | 「设置 → ASCII海洋」 | Claude 窗口右下角鲨鱼按钮 / `Ctrl+Alt+Shift+S` / 托盘图标 | 无图形入口（`Ctrl+Alt+Shift+O` 暂停/继续） |
+| 配置位置 | `~/.gemini/config/ascii-shark.json`（多窗口同步） | `localStorage`（`dsh-ascii-shark.settings.v1`） | `packages/claude/data/settings.json` | `packages/codex/data/settings.json` |
+| 环境要求 | Windows（兼容 macOS/Linux）、Node.js 22.12+，运行零 npm 依赖 | DSH 桌面端 / Web 端，内置产物直接装 | Windows 10/11 x64、Node.js 22.12+（装依赖需联网） | Windows 10/11 x64、Node.js 22.12+（装依赖需联网） |
 
 ---
 
-## 可以自定义什么（Antigravity & DSH）
+## Claude Desktop 效果预览
+
+针对 Claude Desktop 极简暖白（`#FCFCFB`）与深色主题分别校准了浅色颜料直出着色（避免浅色背景下彩色鲨鱼发灰），默认提供 5 条暖琥珀鲨鱼编队与独立设置面板：
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/claude-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/claude-light.png" />
+    <img src="assets/screenshots/claude-light.png" width="100%" alt="Claude Desktop ASCII Shark 效果预览" />
+  </picture>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/claude-settings-light.png" width="460" alt="Claude Desktop ASCII Shark 图形设置面板" />
+</p>
+
+---
+
+## 可以自定义什么（Antigravity、DSH & Claude Desktop）
 
 <p align="center">
   <picture>
@@ -124,7 +143,20 @@ pwsh -File .\Install.ps1
 - **本地目录安装（离线或改源码用）**：把 `packages\dsh` 放到固定位置，运行一次 `pwsh -File .\Install.ps1` 做自检，然后在 DSH **设置 → 插件 → 从本地目录安装** 里选中这个文件夹并启用。
 - 卸载：在 DSH「设置 → 插件」里停用并移除即可（想查残留可以跑 `pwsh -File .\Uninstall.ps1 -Verify`）。
 
-### 3. Codex 桌面端（`packages/codex`）
+### 3. Claude Desktop（`packages/claude`）
+
+```powershell
+cd packages\claude
+pwsh -File .\Install.ps1
+```
+
+> 国内网络可加 `-ChinaMirror`（使用 `npmmirror` 安装 npm 依赖与 Electron 二进制）；不想注册登录自启可加 `-NoAutoStart`。没有 PowerShell 7 时用 `powershell -ExecutionPolicy Bypass -File .\Install.ps1`。
+
+- 不修改 Claude Desktop 的 `app.asar`（兼容 Electron ASAR 完整性校验与自动更新），也不需要开启 `--remote-debugging-port`；自动绑定 Claude Desktop 主窗口（含内置 Claude Code 任务界面）并排除无头 CLI 进程。
+- 打开设置：直接点 Claude 窗口右下角半透明鲨鱼小按钮（可在设置里改左下角或隐藏；右键一键暂停/恢复），或按 `Ctrl+Alt+Shift+S` / 点击系统托盘图标；按 `Ctrl+Alt+Shift+O` 随时暂停或恢复。
+- 卸载：运行 `pwsh -File .\Uninstall.ps1`（或双击 `移除自动启动并退出.cmd`），再删目录。
+
+### 4. Codex 桌面端（`packages/codex`）
 
 ```powershell
 cd packages\codex
@@ -147,7 +179,8 @@ pwsh -File .\Install.ps1
 按你现在所在的客户端选对应的包：
 1. Antigravity：用 packages/antigravity 跑 Install.ps1，顺便帮我确认 Node.js 22+ 和 DevToolsActivePort 端口状态；
 2. DeepSeek Harness：桌面端直接教我在插件市场搜 dsh-ascii-shark（走本地目录就先帮我跑 packages/dsh 的 Install.ps1），Web 版直接执行 `dsh plugin --profile web add dsh-ascii-shark`；
-3. Codex 桌面端：用 packages/codex 跑 Install.ps1（已知目前没有设置界面）。
+3. Claude Desktop：用 packages/claude 跑 Install.ps1（国内网络加 -ChinaMirror），按 Ctrl+Alt+Shift+S 可打开图形设置面板；
+4. Codex 桌面端：用 packages/codex 跑 Install.ps1（已知目前没有设置界面）。
 
 装完帮我复查一下状态，还有需要我手动点的步骤直接列出来就行。
 ```
@@ -169,8 +202,10 @@ Ascii-Shark/
 │   ├── logo.svg
 │   └── screenshots/
 └── packages/
+    ├── core/                  # 四端共享海洋、鲨鱼、水波与配置核心
     ├── antigravity/           # Antigravity Sidecar 插件
     ├── dsh/                   # DeepSeek Harness 插件 (dsh-ascii-shark)
+    ├── claude/                # Claude Desktop 透明浮窗完整版（含设置面板与托盘）
     └── codex/                 # Codex 透明浮窗版（早期版本）
 ```
 

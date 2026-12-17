@@ -2,8 +2,8 @@
 
 > **Non-Affiliation & Trademark Disclaimer**
 >
-> **Ascii-Shark is an independent open-source community project and is not affiliated with or endorsed by Google LLC, OpenAI, or DeepSeek, nor officially affiliated with or endorsed by the upstream authors of `ascii-sharks` or `Obsidian Prism`.**
-> Client names ("Antigravity", "Codex", "DeepSeek Harness") are referenced solely to describe compatibility.
+> **Ascii-Shark is an independent open-source community project and is not affiliated with or endorsed by Anthropic, Google LLC, OpenAI, or DeepSeek, nor officially affiliated with or endorsed by the upstream authors of `ascii-sharks` or `Obsidian Prism`.**
+> Client names ("Claude", "Claude Desktop", "Antigravity", "Codex", "DeepSeek Harness") are referenced solely to describe compatibility.
 
 ---
 
@@ -55,7 +55,7 @@ SOFTWARE.
 - **Baseline Version**: `1.0.7`
 - **Copyright**: `Copyright (C) 2026 RMvdesi`
 - **License**: GNU General Public License v3.0 (`GPL-3.0-only`) with Section 7 attribution & non-endorsement terms
-- **Scope in Ascii-Shark**: Vendored `ripple-core.js` wave field and character-matrix glyph ripple renderer used for optional pointer-click ripples across Antigravity, DeepSeek Harness, and Codex Desktop.
+- **Scope in Ascii-Shark**: Vendored `ripple-core.js` wave field and character-matrix glyph ripple renderer used for optional pointer-click ripples across Antigravity, DeepSeek Harness, Codex Desktop, and Claude Desktop.
 
 ### Upstream MIT Projects Absorbed & Credited by Obsidian Prism
 

@@ -145,11 +145,13 @@ export class OceanLayer {
   }
 
   setPointer(x: number, y: number, active: boolean) {
-    this.world.setPointer(x, y, active);
+    this.world.pointer.x = x;
+    this.world.pointer.y = y;
+    this.world.pointer.active = active;
   }
 
   poke(x: number, y: number) {
-    this.world.poke(x, y);
+    this.world.splash(x, y);
   }
 
   snapshot() {
