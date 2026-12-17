@@ -17,7 +17,7 @@ A full-window ASCII ocean and customizable shark school overlay tailored for **C
 ## Highlights
 
 - **Zero-ASAR & No CDP Required**: Runs as a click-through transparent Electron overlay bound to the Claude Desktop window via Win32 APIs (`koffi`). Never modifies `app.asar` (safe across Electron ASAR integrity validation and auto-updates) and never exposes `--remote-debugging-port`.
-- **Smart Target Tracking**: Automatically attaches to `AnthropicClaude\app-*\claude.exe` main windows while ignoring headless `claude-code` CLI child processes, syncing position, resize, minimize, Z-order, and DWM light/dark theme.
+- **Smart Target Tracking & On-Demand Lifecycle**: Automatically attaches to `AnthropicClaude\app-*\claude.exe` main windows while ignoring headless `claude-code` CLI child processes, syncing position, resize, minimize, Z-order, and DWM light/dark theme. When Claude Desktop exits, the overlay and tray icon cleanly shut down after ~5 seconds and re-attach automatically within ~2 seconds when Claude reopens.
 - **In-Window Quick Controls**: Attaches a subtle, low-opacity floating shark button inside Claude Desktop's bottom-right corner (brightens on hover, right-click to pause/resume, movable to bottom-left or hideable in settings). Clicking it opens a frameless rounded settings modal centered right over Claude Desktop with live preview across 0–8 sharks (8 species), individual size (50–160%) & tone, fish density, opacity, ink picker, speed, glyph scale, theme mode, and optional click ripples.
 - **3 Ready-to-Use Presets**:
   - **Warm Amber Ink (default)**: 24% opacity, 5 warm-amber sharks (Thresher, Classic, Hammerhead, Zebra, Mako), 55% fish density, 75% relaxed speed, ripples off by default;

@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PRESET_A, PRESET_B, PRESET_C, normalize, resolveTheme } = require('../app/settings.cjs');
-const { isClaudePath, isMainSurface } = require('../app/native.cjs');
+const { isClaudePath, isMainSurface, hasClaudeWindow } = require('../app/native.cjs');
 
 test('default settings match Preset A (暖琥珀水墨)', () => {
   const s = normalize();
@@ -80,4 +80,5 @@ test('isMainSurface accepts Claude Desktop main window style and rejects tool/po
   assert.equal(isMainSurface(0x40000000, 0x00000000), false); // WS_CHILD
   assert.equal(isMainSurface(0x15C70000, 0x00000080), false); // WS_EX_TOOLWINDOW
   assert.equal(isMainSurface(0x80000000, 0x00000000), false); // WS_POPUP without WS_THICKFRAME
+  assert.equal(typeof hasClaudeWindow(), 'boolean');
 });

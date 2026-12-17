@@ -31,6 +31,18 @@ let ripplePresses = 0;
 
 const DOCK_SIZE = 44;
 const DOCK_MARGIN = 14;
+const HEARTBEAT_MS = 10000;
+const IDLE_EXIT_MS = 5000;
+const MANUAL_QUIT_CODE = 42;
+const isSupervised = process.argv.includes('--supervised');
+let noClaudeSince = 0;
+let manualQuitRequested = false;
+
+function requestManualQuit() {
+  manualQuitRequested = true;
+  log('manual-quit');
+  app.quit();
+}
 
 function log(event, detail) {
   try {
@@ -165,7 +177,7 @@ function updateTrayMenu() {
       ],
     },
     { type: 'separator' },
-    { label: '退出 Claude 鲨鱼', click: () => app.quit() },
+    { label: '退出 Claude 鲨鱼', click: () => requestManualQuit() },
   ]);
   tray.setContextMenu(menu);
   tray.setToolTip(`Claude ASCII 海洋（${config.ocean ? `${config.sharks.length} 条鲨鱼 · ${Math.round(config.oceanStrength * 100)}%` : '已暂停'}）`);
@@ -184,7 +196,7 @@ function initTray() {
 }
 
 function command(argv) {
-  if (argv.includes('--stop') || argv.includes('--remove-autostart')) { app.quit(); return; }
+  if (argv.includes('--stop') || argv.includes('--remove-autostart')) { requestManualQuit(); return; }
   if (argv.includes('--settings')) { openSettingsWindow(); return; }
   for (const arg of argv) {
     if (arg === '--preset=a' || arg === '--preset=amber') { applyPreset('a'); return; }
@@ -497,7 +509,20 @@ function tick() {
       }
     }
 
-    if (Date.now() - lastSaved > 15000) { saveStatus(false); lastSaved = Date.now(); }
+    const claudeStillPresent = !!target || native.hasClaudeWindow();
+    const settingsOpen = !!(settingsWin && !settingsWin.isDestroyed());
+    if (claudeStillPresent || settingsOpen) {
+      noClaudeSince = 0;
+    } else {
+      if (!noClaudeSince) noClaudeSince = Date.now();
+      if (isSupervised && Date.now() - noClaudeSince >= IDLE_EXIT_MS) {
+        log('idle-exit', { reason: 'claude-closed' });
+        app.quit();
+        return;
+      }
+    }
+
+    if (Date.now() - lastSaved >= HEARTBEAT_MS) { saveStatus(true); lastSaved = Date.now(); }
     const desiredMs = !target ? 1000 : (active && target.focused ? 100 : 350);
     if (desiredMs !== tickMs) {
       tickMs = desiredMs;
@@ -517,7 +542,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', (_event, argv) => command(argv));
   app.whenReady().then(() => {
     if (process.argv.includes('--stop') || process.argv.includes('--remove-autostart')) {
-      app.quit(); return;
+      requestManualQuit(); return;
     }
     native = require('./native.cjs');
     login = { mechanism: 'independent-scheduled-guardian', taskName: 'ClaudeAsciiOcean' };
@@ -571,5 +596,6 @@ app.on('before-quit', () => {
   lastVisible = false;
   dockVisible = false;
   saveStatus(true);
-  log('stopped');
+  log('stopped', { manual: manualQuitRequested });
+  if (manualQuitRequested) app.exit(MANUAL_QUIT_CODE);
 });

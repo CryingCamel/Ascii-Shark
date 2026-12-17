@@ -99,6 +99,23 @@ function currentTarget(preferred) {
   return target ? { ...target, focused: String(activeRoot) === target.hwnd } : null;
 }
 
+function hasClaudeWindow() {
+  let found = false;
+  enumWindows((hwnd) => {
+    if (!hwnd || getWindow(hwnd, 4)) return true;
+    if (!visible(hwnd) && !iconic(hwnd)) return true;
+    if (!isMainSurface(getLong(hwnd, -16), getLong(hwnd, -20))) return true;
+    const pid = [0];
+    getPid(hwnd, pid);
+    if (isClaudePath(processPath(pid[0]))) {
+      found = true;
+      return false;
+    }
+    return true;
+  }, 0);
+  return found;
+}
+
 function watchTarget(target, onChange) {
   const owner = BigInt(target.hwnd);
   let queued;
@@ -179,7 +196,7 @@ function windowInfo(buffer) {
 function pointer() { const point = {}; return cursorPos(point) ? point : null; }
 
 module.exports = {
-  currentTarget, watchTarget,
+  currentTarget, hasClaudeWindow, watchTarget,
   isMinimized: (hwnd) => iconic(BigInt(hwnd)),
   isLayerVisible: (buffer) => visible(handle(buffer)),
   pointer, mouseInput, leftPress, clickOnTarget,

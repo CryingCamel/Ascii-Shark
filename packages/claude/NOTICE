@@ -177,8 +177,10 @@ Summary of modifications (2026-12-17, contributed by shsgks — https://github.c
     quick-settings button (bottom-right / bottom-left / hidden), system tray
     menu, frameless live graphical settings modal (`Ctrl+Alt+Shift+S`, 0-8
     sharks across 8 species, per-shark size/tone, ink picker, and 3 quick
-    presets), `Ctrl+Alt+Shift+O` pause/resume, and independent scheduled
-    guardian (`ClaudeAsciiOcean`).
+    presets), `Ctrl+Alt+Shift+O` pause/resume, and an on-demand scheduled
+    guardian (`ClaudeAsciiOcean`) that only launches the overlay/tray while
+    Claude Desktop has an active window, auto-exits 5s after Claude closes,
+    fixes status heartbeat freshness, and exits cleanly on manual tray quit.
   - Fixed shared `packages/core/ocean.ts` `setPointer()` and `poke()` wrappers
     to update `world.pointer` and call `world.splash(x, y)` matching `World`.
   - Improved light-mode pigment rendering in `packages/core/ascii-sharks/renderer.ts`
